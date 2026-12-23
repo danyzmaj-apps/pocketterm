@@ -11,7 +11,7 @@ The apps are native, one per platform: `apps/pocketterm-desktop/macos` (Swift, S
 ## Pull requests
 
 - Keep each PR to one change, and describe what a user will notice.
-- Run the checks for what you touched; CI runs them too, on every push to `main` and every pull request: [Baker](https://baker.danyzmaj.com) on the maintainer's Mac runs all of them except Windows, each reported as a GitHub check; GitHub Actions runs the Windows job (`.github/workflows/ci.yml`: the .NET solution's build and tests, the installer, an install and uninstall, and a smoke run). Baker doesn't run pull requests from forks.
+- Run the checks for what you touched; CI runs them too, on every push to `main` and every pull request: [Baker](https://baker.danyzmaj.com) on the maintainer's Mac runs all of them except Windows, each reported as a GitHub check; GitHub Actions runs the Windows job (`.github/workflows/ci.yml`: the .NET solution's build and tests, the installer, an install and uninstall, and a smoke run), but not for a change to only docs, nor again on `main` when the merged pull request passed with the same files. Baker doesn't run pull requests from forks.
   ```sh
   # Swift: the shared package, the Mac app, the iPhone app
   (cd packages/PocketTermKit && swift test)

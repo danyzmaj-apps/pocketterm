@@ -1,10 +1,25 @@
 name: CI (Windows)
 
 # Everything else of CI runs in Baker on the maintainer's Mac (CONTRIBUTING.md#pull-requests); only Windows stays here.
+# Not for a change to only the files below, which this job never reads.
 on:
   push:
     branches: [main]
+    paths-ignore:
+      - '*.md'
+      - 'docs/**'
+      - 'apps/**/README.md'
+      - '.github/ISSUE_TEMPLATE/**'
+      - '.github/pull_request_template.md'
+      - '.github/workflows/release-windows.yml'
   pull_request:
+    paths-ignore: # the same list
+      - '*.md'
+      - 'docs/**'
+      - 'apps/**/README.md'
+      - '.github/ISSUE_TEMPLATE/**'
+      - '.github/pull_request_template.md'
+      - '.github/workflows/release-windows.yml'
 
 # Read the code, nothing else: no job here needs to write to the repo.
 permissions:
@@ -12,10 +27,42 @@ permissions:
 
 # Third-party actions are pinned to commits (the tag they were is beside each).
 jobs:
+  # A merge of a pull request that was up to date with main has exactly its files, and they passed there: `passed` is
+  # then true and the Windows job is skipped. A direct push, a branch main had moved past, or any doubt here runs it.
+  already-passed:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: read
+    outputs:
+      passed: ${{ steps.look.outputs.passed }}
+    steps:
+      - id: look
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+        run: |
+          tree() { gh api "repos/$REPO/git/commits/$1" --jq .tree.sha; }
+          files=$(tree "$SHA")
+          for parent in $(gh api "repos/$REPO/git/commits/$SHA" --jq '.parents[].sha'); do
+            [ "$(tree "$parent")" = "$files" ] || continue
+            runs=$(gh api "repos/$REPO/actions/workflows/ci.yml/runs?head_sha=$parent&status=success" --jq .total_count)
+            if [ "$runs" -gt 0 ]; then
+              echo "The same files passed as $parent."
+              echo "passed=true" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+          done
+          echo "These files have not passed yet."
+
   # The native Windows app (apps/pocketterm-desktop/windows): the .NET libraries and their tests (the Windows-only
   # ones and the built-in server's included), the WinUI app published self-contained, its installer, and a smoke
   # run of the app on this runner.
   dotnet-windows:
+    needs: already-passed
+    if: ${{ !cancelled() && needs.already-passed.outputs.passed != 'true' }}
     runs-on: windows-latest
     defaults:
       run:

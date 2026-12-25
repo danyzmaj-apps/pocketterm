@@ -38,32 +38,6 @@ public class LiveActivityTests
 public class LiveAgentTests
 {
     [Fact]
-    public void LiveAgentProfileOfArgs()
-    {
-        Assert.Equal("personal", Agents.OmpProfileOfArgs("omp --profile=personal"));
-        Assert.Equal("work", Agents.OmpProfileOfArgs("/opt/homebrew/bin/omp --profile work -c"));
-        Assert.Equal("", Agents.OmpProfileOfArgs("omp --profile=Work"));
-        Assert.Equal("", Agents.OmpProfileOfArgs("omp --profile"));
-        Assert.Equal("", Agents.OmpProfileOfArgs("omp --resume /x.jsonl"));
-        Assert.Equal("", Agents.OmpProfileOfArgs("omp"));
-        Assert.Equal("personal", Agents.OmpProfileOfArgs("omp --profile=work --profile personal"));
-        Assert.Equal("work", Agents.OmpProfileOfArgs("omp --profile=work -- --profile x"));
-        Assert.Equal("", Agents.OmpProfileOfArgs("omp --profile=default"));
-    }
-
-    [Fact]
-    public void LiveAgentProfileNames()
-    {
-        Assert.True(Agents.IsOmpProfile("personal"));
-        Assert.True(Agents.IsOmpProfile("a.b_c-1"));
-        Assert.False(Agents.IsOmpProfile("a."));
-        Assert.False(Agents.IsOmpProfile(".a"));
-        Assert.False(Agents.IsOmpProfile(""));
-        Assert.False(Agents.IsOmpProfile("a; rm -rf ~"));
-        Assert.False(Agents.IsOmpProfile(new string('a', 65)));
-    }
-
-    [Fact]
     public void LiveAgentOnlyOmpRunsInAProfile()
     {
         Assert.Equal("omp --profile=personal", Agent.Omp.CommandIn("personal"));

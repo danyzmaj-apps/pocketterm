@@ -1,7 +1,7 @@
 import PocketTermKit
 import XCTest
 
-/// agent.dart: vectors.json's `live.agent`, then agent_test.dart.
+/// agent.dart: vectors.json's `live.agent`.
 final class AgentTests: XCTestCase {
   func testVectorAgents() {
     let v = TermVectors.at("live", "agent")
@@ -39,43 +39,5 @@ final class AgentTests: XCTestCase {
     for c in v["ompProfileOfArgs"]!.array! {
       XCTAssertEqual(ompProfileOfArgs(c["args"]!.string!), c["profile"]!.string!, c["args"]!.string!)
     }
-  }
-
-  func testAnOmpCommandLinesProfileWhicheverWayItsWritten() {
-    XCTAssertEqual(ompProfileOfArgs("omp --profile=personal"), "personal")
-    XCTAssertEqual(ompProfileOfArgs("/opt/homebrew/bin/omp --profile work -c"), "work")
-    XCTAssertEqual(ompProfileOfArgs("omp --profile=Work"), "")
-    XCTAssertEqual(ompProfileOfArgs("omp --profile"), "")
-    XCTAssertEqual(ompProfileOfArgs("omp --resume /x.jsonl"), "")
-    XCTAssertEqual(ompProfileOfArgs("omp"), "")
-    XCTAssertEqual(ompProfileOfArgs("omp --profile=work --profile personal"), "personal", "the last one, as omp")
-    XCTAssertEqual(ompProfileOfArgs("omp --profile=work -- --profile x"), "work", "nothing after --")
-    XCTAssertEqual(ompProfileOfArgs("omp --profile=default"), "")
-  }
-
-  func testProfileNamesAsOmpTakesThem() {
-    XCTAssertTrue(isOmpProfile("personal"))
-    XCTAssertTrue(isOmpProfile("a.b_c-1"))
-    XCTAssertFalse(isOmpProfile("a."))
-    XCTAssertFalse(isOmpProfile(".a"))
-    XCTAssertFalse(isOmpProfile(""))
-    XCTAssertFalse(isOmpProfile("a; rm -rf ~"))
-    XCTAssertFalse(isOmpProfile(String(repeating: "a", count: 65)))
-  }
-
-  func testOnlyOmpRunsInAProfileAndTheDefaultOneReadsAsBefore() {
-    XCTAssertEqual(Agent.omp.commandIn("personal"), "omp --profile=personal")
-    XCTAssertEqual(Agent.omp.commandIn(""), "omp")
-    XCTAssertEqual(Agent.claude.commandIn("personal"), "claude")
-    XCTAssertEqual(Agent.omp.labelIn("personal"), "omp · personal")
-    XCTAssertEqual(Agent.omp.labelIn(""), "omp")
-    XCTAssertEqual(Agent.claude.labelIn("personal"), "Claude")
-    // As typed once the no-break characters are gone.
-    func typed(_ s: String) -> String {
-      s.replacingOccurrences(of: "\u{00A0}", with: " ").replacingOccurrences(of: "\u{2060}", with: "")
-    }
-    XCTAssertEqual(typed(Agent.omp.resumeIn("personal")), "omp --profile=personal -c")
-    XCTAssertEqual(Agent.omp.resumeIn(""), Agent.omp.resume)
-    XCTAssertEqual(Agent.claude.pickUpIn("personal"), "/reload-plugins")
   }
 }

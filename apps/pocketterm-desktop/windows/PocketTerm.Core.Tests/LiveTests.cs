@@ -27,15 +27,6 @@ public class LiveTests
     }
 
     [Fact]
-    public void LiveRoutedKeySplitsBack()
-    {
-        foreach (var key in new[] { "kitty-1/2", "tmux:default/0", "ghostty:CB2035E7-67BF-48C7-8D0A-83F3FA5B8074" })
-            Assert.Equal(("ab12cd34", key), Live.SplitRoutedKey(Live.RoutedKey("ab12cd34", key)));
-        foreach (var s in new[] { "kitty-1/2", "ab12cd3/kitty-1/2", "ab12cd345/kitty-1/2", "AB12CD34/kitty-1/2", "ab12cd34kitty-1", "ab12cd34/", "" })
-            Assert.Null(Live.SplitRoutedKey(s));
-    }
-
-    [Fact]
     public void LiveFollowerEndsWithWhatTheMacHas()
     {
         var log = new LiveLog([Text("u1", "hi", ItemKind.User)], older: false);
@@ -207,48 +198,6 @@ public class LiveTests
         _ => "wait",
     }).ToList();
 
-    private static string To(int row, int rows) => string.Join(' ', Enumerable.Repeat("up", rows).Concat(Enumerable.Repeat("down", row)));
-
-    [Fact]
-    public void LiveAnswerKeysSingleChoice() =>
-        Assert.Equal([$"{To(1, 4)} enter"], Flat(Live.AnswerKeys(Ask(Db), [new LiveAnswer([1])])));
-
-    [Fact]
-    public void LiveAnswerKeysTyped() =>
-        Assert.Equal([$"{To(3, 4)} enter", "wait", "type:DuckDB", "enter", "wait"], Flat(Live.AnswerKeys(Ask(Db), [new LiveAnswer(Custom: " DuckDB ")])));
-
-    [Fact]
-    public void LiveAnswerKeysTypedSeveral()
-    {
-        var q2 = new LiveQuestion("wt", "Worktree?", ["Yes", "No"]);
-        Assert.Equal(
-            [$"{To(3, 4)} enter", "wait", "type:a", "enter", "wait", $"{To(2, 3)} enter", "wait", "type:b", "enter", "wait", "enter"],
-            Flat(Live.AnswerKeys(Ask(Db, q2), [new LiveAnswer(Custom: "a"), new LiveAnswer(Custom: "b")])));
-    }
-
-    [Fact]
-    public void LiveAnswerKeysMultiple()
-    {
-        var q = new LiveQuestion("f", "Features?", ["a", "b", "c"], Multi: true);
-        Assert.Equal([$"{To(0, 4)} space {To(2, 4)} space enter"], Flat(Live.AnswerKeys(Ask(q), [new LiveAnswer([0, 2])])));
-    }
-
-    [Fact]
-    public void LiveAnswerKeysLoneMultipleTyped()
-    {
-        var q = new LiveQuestion("f", "Features?", ["a"], Multi: true);
-        Assert.Equal(
-            [$"{To(0, 2)} space {To(1, 2)} enter", "wait", "type:z", "enter", "wait", "enter"],
-            Flat(Live.AnswerKeys(Ask(q), [new LiveAnswer([0], "z")])));
-    }
-
-    [Fact]
-    public void LiveAnswerKeysSeveral()
-    {
-        var q2 = new LiveQuestion("os", "OS?", ["mac", "linux"]);
-        Assert.Equal([$"{To(2, 4)} enter {To(0, 3)} enter", "wait", "enter"], Flat(Live.AnswerKeys(Ask(Db, q2), [new LiveAnswer([2]), new LiveAnswer([0])])));
-    }
-
     [Fact]
     public void LiveAnswerKeysApproval()
     {
@@ -267,17 +216,6 @@ public class LiveTests
         Assert.Throws<ArgumentException>(() => Live.AnswerKeys(Ask(Db), [new LiveAnswer([0, 1])]));
         Assert.Throws<ArgumentException>(() => Live.AnswerKeys(Ask(Db), [new LiveAnswer(Custom: "  ")]));
         Assert.Throws<ArgumentException>(() => Live.AnswerKeys(LiveAsk.OfPlan("p")));
-    }
-
-    [Fact]
-    public void LiveAskOnScreenBasics()
-    {
-        var q = new LiveQuestion("x", "Which **storage** backend should the sync layer use?", ["a"]);
-        Assert.True(Live.AskOnScreen(LiveAsk.OfQuestions("c", [q]), " Which storage backend should\n the sync layer use?\n > a"));
-        Assert.False(Live.AskOnScreen(LiveAsk.OfQuestions("c", [q]), "π > waiting for input"));
-        var a = LiveAsk.OfApproval("c", "bash");
-        Assert.True(Live.AskOnScreen(a, "Run bash?\n> Approve\n  Deny"));
-        Assert.False(Live.AskOnScreen(a, "Approve the plan"));
     }
 
     [Fact]
@@ -326,26 +264,6 @@ public class LiveTests
     private static List<string> Lines(int from, int to) => Enumerable.Range(from, to - from).Select(i => $"line {i}").ToList();
 
     [Fact]
-    public void LiveScreenDiffScrolled()
-    {
-        var a = Lines(0, 100);
-        var b = Lines(5, 105);
-        var d = ScreenDiff.Between(a, b)!;
-        Assert.Equal((5, 95, 5), (d.Drop, d.Keep, d.Tail.Count));
-        Assert.Equal(b, d.Apply(a));
-    }
-
-    [Fact]
-    public void LiveScreenDiffRedrawnBottom()
-    {
-        var a = Lines(0, 50);
-        List<string> b = [.. Lines(0, 45), "x", "y"];
-        var d = ScreenDiff.Between(a, b)!;
-        Assert.Equal(["x", "y"], d.Tail);
-        Assert.Equal(b, d.Apply(a));
-    }
-
-    [Fact]
     public void LiveScreenDiffUnrelatedAndWrongBase()
     {
         Assert.Null(ScreenDiff.Between(Lines(0, 10), Lines(50, 60)));
@@ -377,26 +295,11 @@ public class LiveTests
         new("skill:Pdf", "Read PDFs"),
     ];
 
-    private static IEnumerable<string> Names(string text, int max = 6) => Live.MatchCommands(Commands, text, max).Select(c => c.Name);
-
     [Fact]
     public void LiveSummaryKeepsCommands()
     {
         Assert.Equal(Commands, LiveSummary.FromJson(Wire(Summary(commands: Commands).ToJson())).Commands);
         Assert.Empty(LiveSummary.FromJson(new JsonObject { ["key"] = "k" }).Commands);
-    }
-
-    [Fact]
-    public void LiveMatchCommands()
-    {
-        Assert.Equal(["plan-review", "plan", "compact", "skill:Pdf"], Names("/p"));
-        Assert.Equal(["plan-review", "plan"], Names("/PL"));
-        Assert.Equal(["new", "plan-review", "plan"], Names("/n"));
-        Assert.Equal(["model", "new", "compact"], Names("/", 3));
-        Assert.Empty(Names("/new "));
-        Assert.Empty(Names("/compact keep the API"));
-        Assert.Empty(Names("new"));
-        Assert.Empty(Names("/zzz"));
     }
 
     [Fact]

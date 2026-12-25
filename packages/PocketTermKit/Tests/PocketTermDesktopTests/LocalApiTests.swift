@@ -164,7 +164,6 @@ final class LocalApiTests: XCTestCase {
     let (api, _) = try await started(file: (dir as NSString).appendingPathComponent("pocketterm.json"))
     XCTAssertEqual(mode(dir), 0o755)
     XCTAssertEqual(mode(api.file), 0o600)
-    XCTAssertEqual(ApiFakeEndpoint.self == ApiFakeEndpoint.self, true)
     await api.stop()
   }
 

@@ -10,7 +10,6 @@ final class FakeServer: Server, @unchecked Sendable {
   private let lock = NSLock()
   private var _desktops: Result<[JSONObject], Error> = .success([])
   private var _blobs: [String: Data] = [:]
-  private var _deleted: [String] = []
   private var _pushes: [(String, JSONObject)] = []
   private var _paths = 0
 
@@ -25,7 +24,6 @@ final class FakeServer: Server, @unchecked Sendable {
     set { locked { _desktops = newValue } }
   }
   var blobs: [String: Data] { locked { _blobs } }
-  var deleted: [String] { locked { _deleted } }
   var pushes: [(String, JSONObject)] { locked { _pushes } }
 
   var account: Account? { nil }
@@ -53,7 +51,7 @@ final class FakeServer: Server, @unchecked Sendable {
     guard let b = locked({ _blobs.removeValue(forKey: path) }) else { throw ServerException(404, "not_found", "Gone.") }
     return b
   }
-  func deleteBlob(_ path: String) async throws { locked { _deleted.append(path); _blobs[path] = nil } }
+  func deleteBlob(_ path: String) async throws { locked { _blobs[path] = nil } }
   func push(_ action: String, _ body: JSONObject) async throws -> JSONObject {
     locked { _pushes.append((action, body)) }
     return [:]
@@ -81,17 +79,14 @@ final class FakeServer: Server, @unchecked Sendable {
 /// The live channel in memory, as the PocketTerm server's WebSocket answers it: joins of any topic are
 /// answered `joined`, pings `pong`; what's sent is recorded; [deliver] relays a message; [drop] closes it.
 final class FakeSocket: LiveSocket, @unchecked Sendable {
-  init(answerJoins: Bool = true) {
-    self.answerJoins = answerJoins
+  init() {
     (frames, continuation) = AsyncStream.makeStream(of: String.self)
   }
-  let answerJoins: Bool
   let frames: AsyncStream<String>
   private let continuation: AsyncStream<String>.Continuation
   private let lock = NSLock()
   private var _closeCode: Int?
   private var _sent: [(event: String, payload: JSONObject)] = []
-  private var _joins = 0
   private var _closed = false
 
   private func locked<T>(_ body: () -> T) -> T {
@@ -102,15 +97,13 @@ final class FakeSocket: LiveSocket, @unchecked Sendable {
 
   var closeCode: Int? { locked { _closeCode } }
   var sent: [(event: String, payload: JSONObject)] { locked { _sent } }
-  var joins: Int { locked { _joins } }
   var closed: Bool { locked { _closed } }
 
   func add(_ frame: String) {
     guard let f = JSON.tryParse(frame) else { return }
     switch f["t"]?.string {
     case "join":
-      locked { _joins += 1 }
-      if answerJoins { continuation.yield(JSON.object(["t": "joined", "topic": f["topic"]!]).encoded()) }
+      continuation.yield(JSON.object(["t": "joined", "topic": f["topic"]!]).encoded())
     case "send":
       locked { _sent.append((f["event"]!.string!, f["payload"]!.object!)) }
     case "ping":

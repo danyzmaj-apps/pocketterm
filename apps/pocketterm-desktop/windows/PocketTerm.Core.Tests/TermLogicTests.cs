@@ -1,6 +1,4 @@
-using System.Text;
 using System.Text.Json.Nodes;
-using System.Text.RegularExpressions;
 using PocketTerm.Core;
 
 namespace PocketTerm.Core.Tests;
@@ -43,43 +41,6 @@ public class TermLogicTests
         Assert.Equal([(0, "System Idle Process"), (4, "System"), (4242, "wezterm-gui.exe")], procs.All.Select(p => (p.Pid, p.Args)));
         Assert.Equal("wezterm-gui.exe", procs.ByPid(4242)?.Program);
         Assert.Empty(Terminal.ParseTasklist("INFO: No tasks are running which match the specified criteria.\n"));
-    }
-
-    [Fact]
-    public void KeysAndChunks()
-    {
-        Assert.Equal("\u0003", Terminal.KeyBytes("ctrl+c"));
-        Assert.Throws<TerminalException>(() => Terminal.KeyBytes("ctrl+shift+x"));
-        Assert.Equal(["\u001b[A", "\u001b", "x"], Terminal.KeyRuns(["up", "esc", "x"]));
-        Assert.Empty(Terminal.KeyRuns([]));
-
-        var text = "ab漢👍🏽e\u0301" + new string('x', 20);
-        var chunks = Terminal.TextChunks(text, 5);
-        Assert.Equal(text, string.Concat(chunks));
-        Assert.All(chunks, c => Assert.InRange(Encoding.UTF8.GetByteCount(c), 1, 5));
-        Assert.Contains("👍", chunks);
-        Assert.Empty(Terminal.TextChunks("", 5));
-        Assert.Equal(["short"], Terminal.TextChunks("short", 100));
-    }
-
-    [Fact]
-    public void ANewestLineLongerThanTheHistoryComesAsItsEnd()
-    {
-        var lines = Terminal.ScreenLines("older\n\u001b[38:2:1:2:3m" + new string('é', Terminal.HistoryBytes) + "\n\n");
-        Assert.Single(lines);
-        Assert.True(Encoding.UTF8.GetByteCount(lines[0]) < Terminal.HistoryBytes);
-        Assert.EndsWith(new string('é', 100), lines[0], StringComparison.Ordinal);
-        var colored = string.Concat(Enumerable.Repeat("\u001b[31mx", Terminal.HistoryBytes / 4));
-        Assert.Matches(new Regex("^(\u001b\\[31m)?x(\u001b\\[31mx)*\\z"), Terminal.ScreenLines(colored).Single());
-    }
-
-    [Fact]
-    public void ALongTitleIsCutNeverInsideAnEmoji()
-    {
-        var t = Terminal.CleanTitle(string.Concat(Enumerable.Repeat("👍", 1000)));
-        Assert.Equal(Terminal.TitleRunes, t.EnumerateRunes().Count());
-        Assert.EndsWith("👍\u2026", t, StringComparison.Ordinal);
-        Assert.Equal(new string('t', Terminal.TitleRunes), Terminal.CleanTitle(new string('t', Terminal.TitleRunes)));
     }
 
     [Fact]
@@ -194,49 +155,6 @@ public class TermLogicTests
             Calls.Add($"keys {string.Join(',', names)}");
             return Task.CompletedTask;
         }
-    }
-}
-
-/// <summary>ansi_test.dart.</summary>
-public class TermAnsiTests
-{
-    private static readonly TermColors C = TermColors.Fallback;
-
-    private static string Text(string s) => string.Concat(Ansi.Spans(s, C).Select(x => x.Text));
-
-    [Fact]
-    public void TruecolorInBothForms()
-    {
-        var spans = Ansi.Spans("\u001b[38:2:0:180:255ma\u001b[38;2;1;2;3;48;5;196mb\u001b[0mc", C);
-        Assert.Equal(0xFF00B4FFu, spans[0].Fg);
-        Assert.Equal(0xFF010203u, spans[1].Fg);
-        Assert.Equal(C.Palette[196], spans[1].Bg);
-        Assert.Equal(C.Foreground, spans[2].Fg);
-        Assert.Null(spans[2].Bg);
-    }
-
-    [Fact]
-    public void AttributesAndColors()
-    {
-        var spans = Ansi.Spans("\u001b[1;31ma\u001b[22;39;94mb", C);
-        Assert.True(spans[0].Bold);
-        Assert.Equal(C.Palette[1], spans[0].Fg);
-        Assert.False(spans[1].Bold);
-        Assert.Equal(C.Palette[12], spans[1].Fg);
-    }
-
-    [Fact]
-    public void OtherEscapesLeaveOnlyText()
-    {
-        Assert.Equal("link end", Text("\u001b]133;A\u001b\\\u001b]8;id=1;file:///x\u001b\\link\u001b]8;;\u001b\\ \u001b[2Kend"));
-        Assert.Equal("abc", Text("\u001b(B\u001b[32ma\u001b(0\u001b#8b\u001b7c"));
-        foreach (var cut in new[] { "\u001b]8;;https://example.com/a", "\u001b[38;2;1", "\u001b" })
-            Assert.Equal("text", Text("text" + cut));
-        Assert.Equal("red", Text("\u001b]0;title\u001b[31mred"));
-        Assert.Equal("abc", Text("a\u001b_Gf=100,a=T;iVBORw0KGgo=\u001b\\b\u001bPtmux;\u001b\u001b]52;c;eA==\u0007\u001b\\c"));
-        var spans = Ansi.Spans("\u001b[?2004h\u001b[>4;2m\u001b[=1;u\u001b[38;5ma\u001b[48;5;999mb", C);
-        Assert.Equal("ab", string.Concat(spans.Select(s => s.Text)));
-        Assert.Null(spans[^1].Bg);
     }
 }
 

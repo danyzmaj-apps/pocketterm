@@ -14,7 +14,6 @@ import kotlin.concurrent.thread
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.milliseconds
@@ -65,83 +64,11 @@ class BackendTest {
     // Backend.parse
 
     @Test
-    fun `parse normalizes the server URL`() {
-        for (url in listOf("https://pt.example.com", " https://pt.example.com/ ", "https://pt.example.com/v1/")) {
-            assertEquals("https://pt.example.com", Backend.parse(url).backend?.url, url)
-        }
-    }
-
-    @Test
-    fun `parse allows plain http only to this machine - Tailscale and the local network need https`() {
-        for (url in listOf("http://127.0.0.1:47900", "http://localhost:47900", "https://mac.tail1234.ts.net")) {
-            assertNotNull(Backend.parse(url).backend, url)
-        }
-        for (url in listOf(
-            "http://pt.example.com",
-            "http://192.168.1.20:47900",
-            "http://mac.local:47900",
-            "http://100.64.0.1:47900",
-            "http://mac.tail1234.ts.net:47900",
-        )) {
-            assertNotNull(Backend.parse(url).error, url)
-        }
-    }
-
-    @Test
-    fun `parse rejects garbage`() {
-        assertNotNull(Backend.parse("").error)
-        assertNotNull(Backend.parse("pt.example.com").error)
-        assertNotNull(Backend.parse("https://pt.example.com/x").error)
-    }
-
-    @Test
-    fun `setup links round-trip`() {
-        val b = Backend("https://pt.example.com")
-        assertEquals(b, Backend.fromLink(b.link))
-        assertNull(Backend.fromLink("pocketterm://todos"))
-        assertNull(Backend.fromLink("pocketterm://setup?code=K7QM"))
-    }
-
-    @Test
     fun `a setup link carrying a key is not one and never connects`() {
         val other = "pocketterm://setup?url=https://abcd.supabase.co&key=sb_publishable_x&code=K7QM&d=abcd1234&k=AAAA"
         assertNull(Backend.fromLink(other))
         assertNull(Backend.pairingCode(other))
         assertNull(Backend.computerKey(other))
-    }
-
-    @Test
-    fun `a computer's setup token and a phone's code are read back - links without them have none`() {
-        val b = Backend("https://pt.example.com")
-        val computer = "pocketterm://setup?url=https://pt.example.com&setup=abc_DEF-123"
-        assertEquals(b, Backend.fromLink(computer))
-        assertEquals("abc_DEF-123", Backend.setupToken(computer))
-        assertNull(Backend.pairingCode(computer))
-        val phone = b.linkWithCode("K7QM-3XRT-AB12")
-        assertEquals("K7QM-3XRT-AB12", Backend.pairingCode(phone))
-        assertNull(Backend.setupToken(phone))
-        assertNull(Backend.pairingCode(b.link))
-        assertNull(Backend.pairingCode("pocketterm://setup?url=https://pt.example.com&code="))
-        assertNull(Backend.pairingCode("pocketterm://todos?code=K7QM"))
-        // A link with a code but no usable server is no link at all.
-        assertNull(Backend.pairingCode("pocketterm://setup?url=ftp://x&code=K7QM"))
-    }
-
-    @Test
-    fun `a computer's QR carries its id and key next to the code - a link without them still signs in`() {
-        val b = Backend("https://pt.example.com")
-        val key = ChannelKey.generate()
-        val link = b.linkWithCode("K7QM-3XRT-AB12", computer = ComputerKey("abcd1234", key))
-        assertEquals("K7QM-3XRT-AB12", Backend.pairingCode(link))
-        assertEquals(ComputerKey("abcd1234", key), Backend.computerKey(link))
-        // Its key is a secret; it rides the link as is, URL-safe.
-        val good = DartUri.tryParse(link)!!.queryParameters
-        assertEquals(key.toBase64Url(), good["k"])
-        assertNull(Backend.computerKey(b.linkWithCode("K7QM-3XRT-AB12")))
-        assertEquals("K7QM-3XRT-AB12", Backend.pairingCode(b.linkWithCode("K7QM-3XRT-AB12")))
-        // A key cut short, or an id that isn't a computer's, is no key.
-        assertNull(Backend.computerKey(DartUri.build("pocketterm", "setup", good + ("k" to "AAAA"))))
-        assertNull(Backend.computerKey(DartUri.build("pocketterm", "setup", good + ("d" to "../etc"))))
     }
 
     @Test

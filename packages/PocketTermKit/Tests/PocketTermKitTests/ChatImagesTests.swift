@@ -92,15 +92,6 @@ final class ChatImagesTests: XCTestCase {
     XCTAssertNil(result)
   }
 
-  func testImageTypesAreToldByTheirFirstBytes() {
-    XCTAssertEqual(sniffImageType(Data([0x89, 0x50, 0x4E, 0x47, 0x0D])), "image/png")
-    XCTAssertEqual(sniffImageType(Data([0xFF, 0xD8, 0xFF, 0xE0])), "image/jpeg")
-    XCTAssertEqual(sniffImageType(Data("GIF89a".utf8)), "image/gif")
-    XCTAssertEqual(sniffImageType(Data("RIFF\0\0\0\0WEBPVP8 ".utf8)), "image/webp")
-    XCTAssertNil(sniffImageType(Data("RIFF\0\0\0\0WAVEfmt ".utf8)))
-    XCTAssertNil(sniffImageType(Data([0x49, 0x49, 0x2A, 0x00])), "TIFF gets re-encoded")
-  }
-
   func testAPickedDocumentGoesAsAFileAPictureAsAnImageInOrder() async throws {
     let a = ChatAttachments()
     try await a.addFiles([

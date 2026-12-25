@@ -38,8 +38,6 @@ internal sealed class FakeDesktopHost : IDesktopHost
     /// <summary>What <see cref="StartAsync"/> was given.</summary>
     public Func<string, Task>? OnEvent { get; private set; }
 
-    public UpdateInfo? Update { get; private set; }
-
     public Task StartAsync(Func<string, Task> onEvent)
     {
         Call("start");
@@ -108,7 +106,9 @@ internal sealed class FakeDesktopHost : IDesktopHost
         return Task.CompletedTask;
     }
 
-    public void SetUpdate(UpdateInfo? update) => Update = update;
+    public void SetUpdate(UpdateInfo? update)
+    {
+    }
 }
 
 /// <summary>A server that signs in whoever comes (<see cref="Account"/> once loaded), records what this computer
@@ -120,10 +120,6 @@ internal sealed class FakeServer(Backend backend, Account? account) : IServer
     public Account? Account { get; private set; } = account;
 
     public event EventHandler? Ended;
-
-    public List<string> Listed { get; } = [];
-
-    public List<string> Unlisted { get; } = [];
 
     public List<Device> DeviceList { get; set; } = [];
 
@@ -168,17 +164,9 @@ internal sealed class FakeServer(Backend backend, Account? account) : IServer
 
     public Task<List<JsonObject>> Desktops() => Task.FromResult(new List<JsonObject>());
 
-    public Task PutDesktop(string id, string name, string platform)
-    {
-        lock (Listed) Listed.Add($"{id} {name} {platform}");
-        return Task.CompletedTask;
-    }
+    public Task PutDesktop(string id, string name, string platform) => Task.CompletedTask;
 
-    public Task DeleteDesktop(string id)
-    {
-        lock (Unlisted) Unlisted.Add(id);
-        return Task.CompletedTask;
-    }
+    public Task DeleteDesktop(string id) => Task.CompletedTask;
 
     public string NewBlobPath() => throw new NotSupportedException();
 

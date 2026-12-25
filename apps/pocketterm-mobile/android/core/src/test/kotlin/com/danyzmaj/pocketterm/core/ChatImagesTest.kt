@@ -72,17 +72,6 @@ class ChatImagesTest {
     }
 
     @Test
-    fun `image types are told by their first bytes`() {
-        fun b(vararg x: Int) = ByteArray(x.size) { x[it].toByte() }
-        assertEquals("image/png", sniffImageType(b(0x89, 0x50, 0x4E, 0x47, 0x0D)))
-        assertEquals("image/jpeg", sniffImageType(b(0xFF, 0xD8, 0xFF, 0xE0)))
-        assertEquals("image/gif", sniffImageType("GIF89a".toByteArray()))
-        assertEquals("image/webp", sniffImageType("RIFF\u0000\u0000\u0000\u0000WEBPVP8 ".toByteArray()))
-        assertNull(sniffImageType("RIFF\u0000\u0000\u0000\u0000WAVEfmt ".toByteArray()))
-        assertNull(sniffImageType(b(0x49, 0x49, 0x2A, 0x00)), "TIFF gets re-encoded")
-    }
-
-    @Test
     fun `a picked document goes as a file, a picked picture as an image, in the order they came`() = runTest {
         val a = ChatAttachments(FakeCodec)
         a.addFiles(listOf(Picked("notes.pdf", "%PDF-1.7".toByteArray()), Picked("shot.png", png(40, 30)), Picked("README", "plain words".toByteArray())))

@@ -19,9 +19,6 @@ final class ControllerFakeHost: DesktopHost {
   /// Makes `setLaunchAtLogin` fail with this.
   var loginItemRefused: String?
 
-  /// What `pickFolders` answers.
-  var folders: [String] = []
-
   /// What `start` was given.
   var onEvent: (@MainActor (String) async -> Void)?
 
@@ -53,7 +50,7 @@ final class ControllerFakeHost: DesktopHost {
   }
   func pickFolders() async -> [String] {
     calls.append("pickFolders")
-    return folders
+    return []
   }
   func setKeepAwake(on: Bool) async { calls.append("setKeepAwake(\(on))") }
   func setAppIcon(_ icon: String) async { calls.append("setAppIcon(\(icon))") }

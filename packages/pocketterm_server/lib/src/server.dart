@@ -777,7 +777,7 @@ class PocketTermServer {
           ..pushTokens[token as String] = PushToken(
             token: token,
             platform: platform,
-            label: body['label'] is String ? _clip(body['label'] as String, 80) : '',
+            label: _label(body),
             device: device,
           )
           ..save();

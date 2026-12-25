@@ -68,12 +68,6 @@ public static partial class DartDate
         return s + "Z";
     }
 
-    /// <summary>Milliseconds since the epoch (Dart's <c>millisecondsSinceEpoch</c>).</summary>
-    public static long Ms(this DateTimeOffset t) => t.ToUnixTimeMilliseconds();
-
-    /// <summary>Dart's <c>DateTime.fromMillisecondsSinceEpoch</c>.</summary>
-    public static DateTimeOffset FromMs(long ms) => DateTimeOffset.FromUnixTimeMilliseconds(ms);
-
     [GeneratedRegex(@"^([+-]?[0-9]{4,6})-?([0-9][0-9])-?([0-9][0-9])(?:[ T]([0-9][0-9])(?::?([0-9][0-9])(?::?([0-9][0-9])(?:[.,]([0-9]+))?)?)?( ?[zZ]| ?([-+])([0-9][0-9])(?::?([0-9][0-9]))?)?)?\z")]
     private static partial Regex Iso();
 }

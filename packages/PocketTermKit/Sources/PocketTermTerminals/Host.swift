@@ -140,14 +140,6 @@ public func findExecutable(_ name: String, extra: [String] = [], env: [String: S
 
 // ------------------------------------------------------------ AppleScript
 
-/// Runs `script` with osascript on `app` (bundle id `bundle`), `args` as its
-/// `on run argv`; its output without the final newline (`AppleScript.run`).
-public func runAppleScript(_ app: String, _ bundle: String, _ script: String, _ args: [String] = []) async throws
-  -> String
-{
-  try await sharedAppleScript.run(app, bundle, script, args)
-}
-
 /// The terminals' AppleScript: what macOS answered holds for all of them.
 let sharedAppleScript = AppleScript()
 

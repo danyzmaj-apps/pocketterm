@@ -25,7 +25,6 @@ class MiscVectorsTest {
             assertEquals(c["extension"].str, fileExtension(name), c["note"].str)
             assertEquals(c["mime"].str, fileMime(name), c["note"].str)
         }
-        for (c in cases("fileTypes", "extensionOf")) assertEquals(c["extension"].str, mimeExtension(c["mime"].str!!), c["note"].str)
     }
 
     @Test

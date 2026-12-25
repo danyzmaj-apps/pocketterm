@@ -16,9 +16,6 @@ public protocol DesktopHost: AnyObject {
   /// Quits the app, after quitting has run.
   func quit() async
 
-  /// What this computer calls itself.
-  func deviceName() async -> String
-
   /// Seconds since the last keyboard or mouse input.
   func idleSeconds() async -> Int
 

@@ -129,8 +129,6 @@ internal sealed class WinUiDesktopHost : IDesktopHost
 
     public Task ShowMainAsync() => OnUi(_window.ShowInFront);
 
-    public Task HideMainAsync() => OnUi(() => _window.AppWindow.Hide());
-
     /// <summary>Removes the tray item, gives quitting up to a second, then exits.</summary>
     public async Task QuitAsync()
     {

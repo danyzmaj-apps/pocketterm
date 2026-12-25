@@ -137,13 +137,11 @@ internal static class Ui
         public const string Robot = "\uE99A";
         public const string Terminal = "\uE756";
         public const string Account = "\uE77B";
-        public const string Settings = "\uE713";
         public const string Check = "\uE73E";
         public const string CheckCircle = "\uEC61";
         public const string Warning = "\uE7BA";
         public const string Error = "\uEA39";
         public const string Info = "\uE946";
-        public const string More = "\uE712";
         public const string Copy = "\uE8C8";
         public const string Folder = "\uE8B7";
         public const string FolderAdd = "\uE8F4";
@@ -155,27 +153,16 @@ internal static class Ui
         public const string Forward = "\uE72A";
         public const string Globe = "\uE774";
         public const string Server = "\uE968";
-        public const string Cloud = "\uE753";
         public const string Computer = "\uE7F8";
         public const string Lock = "\uE72E";
-        public const string Key = "\uE8D7";
         public const string Shield = "\uEA18";
         public const string QrCode = "\uED14";
-        public const string Link = "\uE71B";
-        public const string OpenInNew = "\uE8A7";
-        public const string Help = "\uE897";
         public const string Color = "\uE790";
         public const string Power = "\uE7E8";
-        public const string SignOut = "\uF3B1";
         public const string Delete = "\uE74D";
         public const string Clock = "\uE823";
-        public const string Ring = "\uEA3A";
         public const string Circle = "\uEA3B";
-        public const string Sync = "\uE895";
         public const string Notification = "\uEA8F";
-        public const string Code = "\uE943";
-        public const string ChevronDown = "\uE70D";
-        public const string ChevronUp = "\uE70E";
     }
 
     public static FontIcon Icon(string glyph, double size = 16, string? style = null)
@@ -241,8 +228,6 @@ internal static class Ui
         return scroll;
     }
 
-    public static Border Divider() => new() { Style = Style("PtDivider") };
-
     // ------------------------------------------------------------------ cards
 
     /// <summary>A plain card around <paramref name="content"/>.</summary>
@@ -259,13 +244,6 @@ internal static class Ui
         string? icon = null,
         UIElement? trailing = null,
         UIElement? body = null) => new(header, description, icon, trailing, body);
-
-    /// <summary>A boxed note with an icon (Flutter's <c>_notice</c>).</summary>
-    public static Border Note(string text, string glyph = Glyph.Info) => new()
-    {
-        Style = Style("PtNote"),
-        Child = Leading(Icon(glyph, 14, "PtDimIcon"), Text(text, TextKind.Dim)),
-    };
 
     /// <summary><paramref name="icon"/> at the top left, <paramref name="content"/> beside it taking the room.</summary>
     public static Grid Leading(FrameworkElement icon, UIElement content, double spacing = 10)
@@ -309,9 +287,6 @@ internal static class Ui
         if (id != null) b.Id(id);
         return b;
     }
-
-    /// <summary>A link to a web page, opened in the browser.</summary>
-    public static HyperlinkButton WebLink(string label, string url, string? id = null) => Link(label, () => Open(url), id);
 
     // ------------------------------------------------------------------ the system
 

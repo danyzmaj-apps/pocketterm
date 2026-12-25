@@ -51,12 +51,6 @@ internal sealed class FakeDesktopHost : IDesktopHost
         return Task.CompletedTask;
     }
 
-    public Task HideMainAsync()
-    {
-        Call("hideMain");
-        return Task.CompletedTask;
-    }
-
     public Task QuitAsync()
     {
         Call("quit");

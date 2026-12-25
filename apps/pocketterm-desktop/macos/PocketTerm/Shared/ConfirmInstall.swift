@@ -126,11 +126,4 @@ extension View {
   ) -> some View {
     modifier(ConfirmAgentInstall(request: request, onConfirm: onConfirm))
   }
-
-  /// Asks before something else is installed (`confirmation` set shows it); `onConfirm` runs on yes.
-  func confirmInstall(
-    _ confirmation: Binding<InstallConfirmation?>, onConfirm: @escaping (InstallConfirmation) -> Void
-  ) -> some View {
-    sheet(item: confirmation) { c in ConfirmInstallSheet(confirmation: c) { onConfirm(c) } }
-  }
 }

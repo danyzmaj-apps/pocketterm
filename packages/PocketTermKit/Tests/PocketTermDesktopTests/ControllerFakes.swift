@@ -31,10 +31,6 @@ final class ControllerFakeHost: DesktopHost {
   func showMain() async { calls.append("showMain") }
   func hideMain() async { calls.append("hideMain") }
   func quit() async { calls.append("quit") }
-  func deviceName() async -> String {
-    calls.append("deviceName")
-    return "Mac"
-  }
   func idleSeconds() async -> Int {
     calls.append("idleSeconds")
     return idle

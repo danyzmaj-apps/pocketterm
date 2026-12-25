@@ -127,7 +127,6 @@ abstract class Session(
         if (user == null && b != (backend ?: saved)) {
             linkToConfirm = link
             notifyListeners()
-            onLinkToConfirm()
             return
         }
         // As Dart's unawaited call: it runs at once, up to its first suspension.
@@ -145,9 +144,6 @@ abstract class Session(
         notifyListeners()
         if (connect && link != null) connectLink(link)
     }
-
-    /** A link now waits in [linkToConfirm]. */
-    protected open fun onLinkToConfirm() {}
 
     /**
      * A link opened from outside the app that isn't a setup link (the phone: a followed

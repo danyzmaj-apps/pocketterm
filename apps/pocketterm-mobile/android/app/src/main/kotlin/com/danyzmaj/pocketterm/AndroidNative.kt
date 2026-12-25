@@ -125,9 +125,6 @@ class AndroidNative(private val context: Context) : Native {
         PocketTermShared.setDeviceToken(context, value)
     }
 
-    override suspend fun deviceName(): String =
-        Settings.Global.getString(context.contentResolver, Settings.Global.DEVICE_NAME)?.ifBlank { null } ?: Build.MODEL
-
     override suspend fun setKeepAwake(on: Boolean) {
         val window = ActivityHost.activity?.window ?: return
         if (on) {

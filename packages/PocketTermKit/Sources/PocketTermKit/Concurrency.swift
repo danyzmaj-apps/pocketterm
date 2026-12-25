@@ -45,12 +45,6 @@ public final class Broadcaster<Element: Sendable>: @unchecked Sendable {
     lock.unlock()
     for c in all { c.finish() }
   }
-
-  public var isFinished: Bool {
-    lock.lock()
-    defer { lock.unlock() }
-    return finished
-  }
 }
 
 /// A value behind a lock, for state shared across threads.
@@ -112,8 +106,6 @@ public final class MainTimer {
       }
     }
   }
-
-  public var isActive: Bool { task != nil }
 
   public func cancel() {
     task?.cancel()

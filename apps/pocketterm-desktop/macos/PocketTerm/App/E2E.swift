@@ -63,10 +63,6 @@ final class E2EHost: DesktopHost {
   func showMain() async { await mac.showMain() }
   func hideMain() async { await mac.hideMain() }
   func quit() async { await mac.quit() }
-  func deviceName() async -> String {
-    if let name = E2E.env("POCKETTERM_E2E_DEVICE") { return name }
-    return await mac.deviceName()
-  }
   func idleSeconds() async -> Int { await mac.idleSeconds() }
   func launchAtLogin() async -> Bool { loginItem }
   func setLaunchAtLogin(on: Bool) async throws { loginItem = on }

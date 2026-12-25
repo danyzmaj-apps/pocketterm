@@ -6,11 +6,7 @@ import UIKit
 /// phone; to download (Download); to add in the phone's settings (Open Settings); or not supported, which can't be
 /// picked. A tap keeps the choice for this phone. A page of its own (pushed from Settings).
 struct VoiceLanguagePicker: View {
-  init() { source = voiceSource }
-
-  init(source: SpeechSource) { self.source = source }
-
-  private let source: SpeechSource
+  private let source: SpeechSource = voiceSource
   @ObservedObject private var languages = VoiceLanguage.shared
   @State private var support: [SpeechLanguage: SpeechCheck] = [:]
   @State private var fixing: Set<SpeechLanguage> = []

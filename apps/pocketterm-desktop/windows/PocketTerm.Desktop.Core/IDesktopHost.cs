@@ -17,8 +17,6 @@ public interface IDesktopHost
 
     Task ShowMainAsync();
 
-    Task HideMainAsync();
-
     /// <summary>Quits the app, after <c>quitting</c> has run.</summary>
     Task QuitAsync();
 

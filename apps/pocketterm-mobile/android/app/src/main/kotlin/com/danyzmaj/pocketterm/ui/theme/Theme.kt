@@ -39,14 +39,10 @@ data class Palette(val theme: PtTheme, val accent: Color = argb(theme.accent), v
     val termFg: Color = argb(theme.text)
     val termDim: Color = argb(theme.dim)
     val termBar: Color = argb(theme.bar)
-    val termSel: Color = argb(theme.sel)
     val termLine: Color = argb(theme.line)
     val ok: Color = argb(theme.ok)
     val warn: Color = argb(theme.warn)
     val error: Color = argb(theme.error)
-
-    /** The screen is dark: the chrome around it (bars, icons) goes dark too, so there's no seam. */
-    val termDark: Boolean get() = theme.dark
 }
 
 /**

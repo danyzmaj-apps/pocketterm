@@ -98,8 +98,4 @@
     <Setter Property="CornerRadius" Value="{ThemeResource ControlCornerRadius}" />
     <Setter Property="Padding" Value="12,10,12,10" />
   </Style>
-  <Style x:Key="PtDivider" TargetType="Border">
-    <Setter Property="Height" Value="1" />
-    <Setter Property="Background" Value="{ThemeResource DividerStrokeColorDefaultBrush}" />
-  </Style>
 </ResourceDictionary>

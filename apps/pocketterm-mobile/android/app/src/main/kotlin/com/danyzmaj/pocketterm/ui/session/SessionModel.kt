@@ -98,9 +98,6 @@ class SessionModel(
     /** One of [outgoing] is on its way to the computer. */
     val delivering: Boolean get() = outgoing.any { it.sending }
 
-    /** The transcript's epoch the page laid out last: a new one starts over at the bottom. */
-    var epoch: String? = null
-
     val continueListener: () -> Unit = { continueWhenReady() }
 
     fun saveDraft() {

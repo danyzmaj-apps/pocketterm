@@ -151,6 +151,5 @@ class FuzzTest {
         val s = g.any()
         fileMime(s)
         fileExtension(s)
-        mimeExtension(s)
     }
 }

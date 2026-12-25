@@ -65,17 +65,6 @@ public static partial class Agents
     /// <summary>The agent a terminal window's foreground <paramref name="program"/> is, if it is one.</summary>
     public static Agent? OfProgram(string program) => DartEnum.Parse<Agent>(program);
 
-    /// <summary>The session a terminal <paramref name="title"/> this agent set names: omp sets
-    /// <c>π &gt; &lt;session name&gt;</c> (<c>&gt;</c> idle; <c>:</c> or a spinner frame working, <c>!</c>
-    /// asking; <c>π: </c> with its title spinner off), the name being its folder's until the session has
-    /// one. Null for a title it didn't set, and for Claude Code, whose title names nothing its sessions report.</summary>
-    public static string? SessionOfTitle(this Agent a, string title)
-    {
-        if (a != Agent.Omp) return null;
-        var m = OmpTitle().Match(title);
-        return m.Success ? m.Groups[1].Value.Trim() : null;
-    }
-
     /// <summary>Whether <paramref name="name"/> is a name omp takes for a profile (<c>omp --profile &lt;name&gt;</c>).</summary>
     public static bool IsOmpProfile(string name) => OmpProfileName().IsMatch(name) && !name.EndsWith('.');
 
@@ -96,11 +85,7 @@ public static partial class Agents
         return found != null && found != "default" && IsOmpProfile(found) ? found : "";
     }
 
-    // Dart's `$` is the very end (.NET's would also match before a final \n: \z here) and its `.`
-    // stops at \r and \n too.
-    [GeneratedRegex(@"^π(?:: | \S )([^\r\n\u2028\u2029]+)\z")]
-    private static partial Regex OmpTitle();
-
+    // Dart's `$` is the very end (.NET's would also match before a final \n: \z here).
     [GeneratedRegex(@"^[a-z0-9][a-z0-9._-]{0,63}\z")]
     private static partial Regex OmpProfileName();
 

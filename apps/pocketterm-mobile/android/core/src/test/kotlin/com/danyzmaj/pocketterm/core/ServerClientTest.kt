@@ -149,8 +149,6 @@ abstract class ServerClientContract : Confined() {
     @Test
     fun `a blob goes up once at a path of its own, comes down once, and is gone after`() = test {
         val path = phone.newBlobPath()
-        assertTrue(Server.isBlobPath(path))
-        assertFalse(Server.isBlobPath("../etc/passwd"))
         val bytes = ByteArray(70000) { (it % 251).toByte() }
         phone.putBlob(path, bytes)
         assertEquals(409, fails<ServerException> { phone.putBlob(path, ByteArray(1)) }.status)

@@ -49,12 +49,6 @@ class LiveActivityTest {
         assertEquals(ActivityStatus(ActivityState.ended, null), summaryStatus(null))
     }
 
-    @Test
-    fun `pushes carry the state and, only when it needs you, the kind`() {
-        assertEquals(jsonOf("state" to "working"), activityJson(ActivityStatus(ActivityState.working)))
-        assertEquals(jsonOf("state" to "needs", "kind" to "plan"), activityJson(ActivityStatus(ActivityState.needs, ActivityKind.plan)))
-    }
-
     private fun TestScope.remote(server: Server, sessions: List<Map<String, Any?>>? = null) =
         TerminalRemote(
             server,
@@ -205,8 +199,6 @@ private class FakeNative(
     override suspend fun deviceToken(): String? = null
 
     override suspend fun setDeviceToken(value: String?) {}
-
-    override suspend fun deviceName(): String = "Phone"
 
     override suspend fun setKeepAwake(on: Boolean) {}
 

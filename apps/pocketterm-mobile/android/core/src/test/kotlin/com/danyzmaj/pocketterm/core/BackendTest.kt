@@ -50,7 +50,6 @@ private class BackendOnlyNative : Native {
     override suspend fun liveActivities(): List<LiveActivityRef> = throw UnsupportedOperationException()
     override suspend fun deviceToken(): String? = throw UnsupportedOperationException()
     override suspend fun setDeviceToken(value: String?) = throw UnsupportedOperationException()
-    override suspend fun deviceName(): String = throw UnsupportedOperationException()
     override suspend fun setKeepAwake(on: Boolean) = throw UnsupportedOperationException()
     override suspend fun setAppIcon(icon: String) = throw UnsupportedOperationException()
 }

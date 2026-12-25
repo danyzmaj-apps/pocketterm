@@ -12,7 +12,6 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.State
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
@@ -52,10 +51,6 @@ fun <T : ChangeNotifier> T.observe(): T {
     revision.collectAsState().value
     return this
 }
-
-/** The same, as a state to read where it's needed (a lambda, a derived value). */
-@Composable
-fun ChangeNotifier.revisionState(): State<Long> = revision.collectAsState()
 
 /**
  * A stable test id (`Modifier.testTag`), exposed as the view's resource id so Maestro and UI Automator

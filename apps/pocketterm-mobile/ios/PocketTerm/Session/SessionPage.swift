@@ -196,7 +196,7 @@ private struct TranscriptView: View {
       ScrollViewReader { proxy in
         ScrollView {
           LazyVStack(alignment: .leading, spacing: 0) {
-            if view?.older == true { earlier(items, proxy) }
+            if view?.older == true { earlier(items) }
             ForEach(items, id: \.id) { i in
               TranscriptItemView(item: i, open: model.expanded.contains(i.id), toggle: { model.toggle(i.id) })
                 .equatable()
@@ -257,7 +257,7 @@ private struct TranscriptView: View {
   private let space = "transcript"
   private let bottomId = "transcript-bottom"
 
-  private func earlier(_ items: [LiveItem], _ proxy: ScrollViewProxy) -> some View {
+  private func earlier(_ items: [LiveItem]) -> some View {
     Group {
       if model.loadingOlder {
         ProgressView()

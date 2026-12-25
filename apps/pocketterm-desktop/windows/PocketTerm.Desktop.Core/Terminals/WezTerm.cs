@@ -100,8 +100,6 @@ public sealed partial class WezTerm : TerminalHost
 
     public override string? AppName => "WezTerm";
 
-    public override string? BundleId => "com.github.wez.wezterm";
-
     public override IReadOnlySet<TermCap> Caps => TermCaps.All;
 
     public override bool Owns(string key) => key.StartsWith("wezterm:", StringComparison.Ordinal);
@@ -367,12 +365,10 @@ public sealed partial class WezTerm : TerminalHost
             .ToList();
     }
 
-    public override async Task<IReadOnlyList<string>> LinesAsync(string key, bool history = false)
+    public override async Task<IReadOnlyList<string>> LinesAsync(string key)
     {
         var (socket, pane) = Parse(key);
-        List<string> args = ["get-text", "--pane-id", pane, "--escapes"];
-        if (history) args.AddRange(["--start-line", "-10000"]);
-        return Terminal.ScreenLines(await CliAsync(socket, args));
+        return Terminal.ScreenLines(await CliAsync(socket, ["get-text", "--pane-id", pane, "--escapes", "--start-line", "-10000"]));
     }
 
     public override async Task<string> PlainScreenAsync(string key)

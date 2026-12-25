@@ -366,9 +366,6 @@ public static partial class Live
     [GeneratedRegex($@"[{W}]+")]
     private static partial Regex Spaces();
 
-    [GeneratedRegex($@"[{W}]")]
-    private static partial Regex AnySpace();
-
     private static int Indent(string s) => s.Length - s.DartTrimLeft().Length;
 
     private static int FindIndex(IReadOnlyList<string> list, Func<string, bool> test, int start = 0)
@@ -603,18 +600,5 @@ public static partial class Live
                 list.Add(new LiveCommand(name, DartJson.AsString(m["description"]) ?? ""));
         }
         return list;
-    }
-
-    /// <summary>The <paramref name="commands"/> the composer offers for <paramref name="text"/> (<c>/</c> and the
-    /// start of a name), at most <paramref name="max"/>: names that start with what was typed, then names that
-    /// contain it, each in omp's order. None once there's a space.</summary>
-    public static List<LiveCommand> MatchCommands(IReadOnlyList<LiveCommand> commands, string text, int max = 6)
-    {
-        if (!text.StartsWith('/') || AnySpace().IsMatch(text)) return [];
-        var q = text[1..].ToLowerInvariant();
-        var names = commands.Select(c => c.Name.ToLowerInvariant()).ToList();
-        var starts = commands.Where((_, i) => names[i].StartsWith(q, StringComparison.Ordinal));
-        var contains = commands.Where((_, i) => !names[i].StartsWith(q, StringComparison.Ordinal) && names[i].Contains(q, StringComparison.Ordinal));
-        return starts.Concat(contains).Take(max).ToList();
     }
 }

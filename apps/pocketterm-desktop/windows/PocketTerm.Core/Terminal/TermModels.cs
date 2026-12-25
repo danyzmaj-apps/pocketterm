@@ -172,17 +172,6 @@ public enum Placement
     NewWindow,
 }
 
-/// <summary><see cref="Placement"/>'s members.</summary>
-public static class Placements
-{
-    /// <summary>As the phone shows it after "Opens in kitty": "as a tab in the project's window".</summary>
-    public static string Describe(this Placement p) => p switch
-    {
-        Placement.ProjectWindow => "as a tab in the project's window",
-        _ => "in a new window",
-    };
-}
-
 /// <summary>
 /// A window the phone had opened: its <c>window</c> key, and <c>where</c> it went on the computer as
 /// the phone says it ("a new tab in the kitty window with wrkly"); empty from one that doesn't say.
@@ -248,11 +237,6 @@ public sealed record TermStatus(string Id, string Label, TermState State, string
         ["note"] = Note,
     };
 }
-
-/// <summary>A terminal window's text as the phone has it: version <see cref="V"/> of its
-/// <see cref="Lines"/> (ANSI), and how many lines have scrolled off the top since the phone first
-/// saw it (<see cref="Base"/>), so a view can keep its place while it scrolls.</summary>
-public sealed record TermScreen(int V, IReadOnlyList<string> Lines, int Base);
 
 /// <summary>A file a prompt takes along, as it is: its name and type go inside the sealed request,
 /// its bytes sealed in a blob.</summary>

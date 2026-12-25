@@ -135,15 +135,6 @@ public static class DartJson
         return v.TryGetValue(out bool b) ? b : null;
     }
 
-    /// <summary>Dart's <c>v is Map ? v : null</c>.</summary>
-    public static JsonObject? AsObject(JsonNode? node) => node as JsonObject;
-
-    /// <summary>Dart's <c>v is List ? v : null</c>.</summary>
-    public static JsonArray? AsArray(JsonNode? node) => node as JsonArray;
-
-    /// <summary>The value's copy, free to be put into another object or array.</summary>
-    public static JsonNode? Clone(JsonNode? node) => node?.DeepClone();
-
     // ------------------------------------------------------------ writing
 
     private static void Write(StringBuilder sb, JsonNode? node)

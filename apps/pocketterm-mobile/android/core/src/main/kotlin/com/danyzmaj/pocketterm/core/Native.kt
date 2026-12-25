@@ -92,9 +92,6 @@ interface Native {
     /** Null forgets it. */
     suspend fun setDeviceToken(value: String?)
 
-    /** This phone's name: the label of its push registration. */
-    suspend fun deviceName(): String
-
     /** Keeps the screen from dimming and locking while [on]. */
     suspend fun setKeepAwake(on: Boolean)
 

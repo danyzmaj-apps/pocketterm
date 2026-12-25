@@ -267,9 +267,6 @@ extension JSON {
     return out
   }
 
-  /// [encoded] as UTF-8.
-  public func encodedData() -> Data { Data(encoded().utf8) }
-
   func write(to out: inout String) {
     switch self {
     case .null: out += "null"

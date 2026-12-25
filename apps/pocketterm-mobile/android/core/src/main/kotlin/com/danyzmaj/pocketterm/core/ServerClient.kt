@@ -184,11 +184,6 @@ interface Server {
         /** The client for [backend], keeping its sign-in in [tokens]. */
         operator fun invoke(backend: Backend, tokens: DeviceTokens): Server = PocketTermServerClient(backend, tokens)
 
-        private val BLOB_PATH = Regex("^[A-Za-z0-9-]{1,64}$")
-
-        /** [path] can be one of [newBlobPath]'s. */
-        fun isBlobPath(path: String): Boolean = BLOB_PATH.matches(path)
-
         /** The most a blob may hold (the server's limit, 20 MiB). */
         const val maxBlobBytes: Int = 20 * 1024 * 1024
     }

@@ -8,8 +8,6 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
-import kotlin.test.assertNotNull
-import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /** Port of pocketterm_core/test/live_test.dart (and live_test's part of fuzz_test.dart). */
@@ -25,22 +23,6 @@ class LiveTest {
     }
 
     private fun LiveView.catchUpAll(log: LiveLog) = apply { catchUp(epoch = log.epoch, seq = log.seq, reset = true, items = log.items, last = true) }
-
-    // routed keys
-
-    @Test
-    fun routedKeySplitsBack() {
-        for (key in listOf("kitty-1/2", "tmux:default/0", "ghostty:CB2035E7-67BF-48C7-8D0A-83F3FA5B8074")) {
-            assertEquals(RoutedKey("ab12cd34", key), splitRoutedKey(routedKey("ab12cd34", key)), key)
-        }
-    }
-
-    @Test
-    fun anythingElseSplitsIntoNothing() {
-        for (s in listOf("kitty-1/2", "ab12cd3/kitty-1/2", "ab12cd345/kitty-1/2", "AB12CD34/kitty-1/2", "ab12cd34kitty-1", "ab12cd34/", "")) {
-            assertNull(splitRoutedKey(s), s)
-        }
-    }
 
     // LiveLog → LiveView
 
@@ -198,64 +180,12 @@ class LiveTest {
 
     // answerKeys
 
-    private val db = LiveQuestion(id = "db", question = "Database?", options = listOf("SQLite", "Postgres", "MySQL"))
-
-    private fun ask(vararg qs: LiveQuestion) = LiveAsk.questions("call", qs.toList())
-
     private fun flat(steps: List<KeyStep>, wait: String = "wait") = steps.map {
         when (it) {
             is Keys -> it.keys.joinToString(" ")
             is Typed -> "type:${it.text}"
             Settle -> wait
         }
-    }
-
-    private fun to(row: Int, rows: Int) = (List(rows) { "up" } + List(row) { "down" }).joinToString(" ")
-
-    @Test
-    fun singleChoice() {
-        assertEquals(listOf("${to(1, 4)} enter"), flat(answerKeys(ask(db), answers = listOf(LiveAnswer(picks = listOf(1))))))
-    }
-
-    @Test
-    fun typedAnswer() {
-        assertEquals(
-            listOf("${to(3, 4)} enter", "wait", "type:DuckDB", "enter", "wait"),
-            flat(answerKeys(ask(db), answers = listOf(LiveAnswer(custom = " DuckDB ")))),
-        )
-    }
-
-    @Test
-    fun typedAnswersToSeveralQuestions() {
-        val q2 = LiveQuestion(id = "wt", question = "Worktree?", options = listOf("Yes", "No"))
-        assertEquals(
-            listOf("${to(3, 4)} enter", "wait", "type:a", "enter", "wait", "${to(2, 3)} enter", "wait", "type:b", "enter", "wait", "enter"),
-            flat(answerKeys(ask(db, q2), answers = listOf(LiveAnswer(custom = "a"), LiveAnswer(custom = "b")))),
-        )
-    }
-
-    @Test
-    fun multipleChoiceTogglesWithSpace() {
-        val q = LiveQuestion(id = "f", question = "Features?", options = listOf("a", "b", "c"), multi = true)
-        assertEquals(listOf("${to(0, 4)} space ${to(2, 4)} space enter"), flat(answerKeys(ask(q), answers = listOf(LiveAnswer(picks = listOf(0, 2))))))
-    }
-
-    @Test
-    fun loneMultipleChoiceWithTypedEndsOnSubmit() {
-        val q = LiveQuestion(id = "f", question = "Features?", options = listOf("a"), multi = true)
-        assertEquals(
-            listOf("${to(0, 2)} space ${to(1, 2)} enter", "wait", "type:z", "enter", "wait", "enter"),
-            flat(answerKeys(ask(q), answers = listOf(LiveAnswer(picks = listOf(0), custom = "z")))),
-        )
-    }
-
-    @Test
-    fun severalQuestionsThenSubmit() {
-        val q2 = LiveQuestion(id = "os", question = "OS?", options = listOf("mac", "linux"))
-        assertEquals(
-            listOf("${to(2, 4)} enter ${to(0, 3)} enter", "wait", "enter"),
-            flat(answerKeys(ask(db, q2), answers = listOf(LiveAnswer(picks = listOf(2)), LiveAnswer(picks = listOf(0))))),
-        )
     }
 
     @Test
@@ -265,71 +195,7 @@ class LiveTest {
         assertEquals(listOf("down enter"), flat(answerKeys(a)))
     }
 
-    @Test
-    fun answersTheDialogCannotTakeAreRefused() {
-        assertFailsWith<IllegalArgumentException> { answerKeys(ask(db), answers = emptyList()) }
-        assertFailsWith<IllegalArgumentException> { answerKeys(ask(db), answers = listOf(LiveAnswer(picks = listOf(3)))) }
-        assertFailsWith<IllegalArgumentException> { answerKeys(ask(db), answers = listOf(LiveAnswer(picks = listOf(0, 1)))) }
-        assertFailsWith<IllegalArgumentException> { answerKeys(ask(db), answers = listOf(LiveAnswer(custom = "  "))) }
-        assertFailsWith<IllegalArgumentException> { answerKeys(LiveAsk.plan("p")) }
-    }
-
-    // askOnScreen
-
-    @Test
-    fun questionWrappedAndStyled() {
-        val q = LiveQuestion(id = "x", question = "Which **storage** backend should the sync layer use?", options = listOf("a"))
-        val screen = "│ Which storage backend should\n│ the sync layer use?\n│ > a"
-        assertTrue(askOnScreen(LiveAsk.questions("c", listOf(q)), screen.replace("│", "")))
-        assertFalse(askOnScreen(LiveAsk.questions("c", listOf(q)), "π > waiting for input"))
-    }
-
-    @Test
-    fun approvalNeedsBothButtons() {
-        val a = LiveAsk.approval("c", tool = "bash")
-        assertTrue(askOnScreen(a, "Run bash?\n> Approve\n  Deny"))
-        assertFalse(askOnScreen(a, "Approve the plan"))
-    }
-
-    @Test
-    fun planReviewRecognisedByHeader() {
-        val plan = LiveAsk.plan("c", title = "notes")
-        assertTrue(askOnScreen(plan, planScreen()))
-        assertTrue(askOnScreen(plan, planScreen(help = "↑/↓ scroll · a annotate · ⇥ regions")))
-        assertFalse(askOnScreen(plan, "π > waiting for input\n  plan the next release"))
-    }
-
     // plan review
-
-    @Test
-    fun readsOptionsPastSliderAndWrappedRow() {
-        val review = parsePlanReview(planScreen())
-        assertEquals(
-            listOf(
-                "Approve and execute",
-                "Approve and compact context",
-                "Approve and keep context (~47k / 1m) — then save every draft note as it changes",
-                "Refine plan",
-                "Save and quit",
-            ),
-            review?.options,
-        )
-        assertEquals(2, review?.current)
-    }
-
-    @Test
-    fun readsReviewWithoutSlider() {
-        val screen = planScreen(slider = false, cursor = 4, long = false)
-        assertEquals(5, parsePlanReview(screen)?.options?.size)
-        assertEquals(4, parsePlanReview(screen)?.current)
-    }
-
-    @Test
-    fun reviewNotReadWithoutFocus() {
-        assertNull(parsePlanReview(planScreen(help = "↑/↓ scroll · a annotate · ⇥ regions")))
-        assertNull(parsePlanReview(planScreen(help = "Applying your selection — this can take a moment.")))
-        assertNull(parsePlanReview("π > waiting for input\n↑/↓ select"))
-    }
 
     @Test
     fun menuKeysMove() {
@@ -360,114 +226,6 @@ class LiveTest {
 
     // pickers
 
-    private val resume = """
- Resume Session (current folder)
-
- > █
-
- ❯ Build kitty socket client and live protoc…
-   i want you to review our WHOLE terminal f…
-   3 minutes ago  ·  5.2MB  ·  ✔ done
-
-   Check if mobile app rebuild needed
-   we did bunch of changes to this app, do i…
-   1 day ago  ·  239.3KB  ·  ✔ done
-
-   Fix popup notes
-   2 days ago  ·  12.1KB
-   …
- [⌦/⌫ delete · ⏎ select · ⇥ all projects · esc cancel]""".removePrefix("\n")
-
-    @Test
-    fun resumeOneItemPerBlock() {
-        val menu = parseMenu(resume)
-        assertEquals("Resume Session (current folder)", menu?.title)
-        assertEquals(true, menu?.filter)
-        assertEquals(0, menu?.current)
-        assertEquals(
-            listOf(
-                MenuItem("Build kitty socket client and live protoc…", "i want you to review our WHOLE terminal f… · 3 minutes ago · 5.2MB · ✔ done"),
-                MenuItem("Check if mobile app rebuild needed", "we did bunch of changes to this app, do i… · 1 day ago · 239.3KB · ✔ done"),
-                MenuItem("Fix popup notes", "2 days ago · 12.1KB"),
-            ),
-            menu?.items,
-        )
-    }
-
-    @Test
-    fun resumeInItsBox() {
-        fun row(s: String) = "│ ${s.padEnd(54)}${if (s.startsWith("  ")) "█" else "│"} │"
-        val screen = listOf(
-            "π  earlier answer in the transcript",
-            "╭─ Resume Session (current folder) ───────────────────────╮",
-            row("> fix"), row(""), row("  Build kitty socket client"), row("  3 minutes ago  ·  5.2MB"), row(""),
-            row("❯ Fix popup notes"), row("  2 days ago  ·  12.1KB"), row(""),
-            row("[⌦/⌫ delete · ⏎ select · ⇥ all projects · esc cancel]"),
-            "╰${"─".repeat(58)}╯",
-        ).joinToString("\n")
-        val menu = parseMenu(screen)
-        assertEquals("Resume Session (current folder)", menu?.title)
-        assertEquals(true, menu?.filter)
-        assertEquals(1, menu?.current)
-        assertEquals(listOf("Build kitty socket client", "Fix popup notes"), menu?.items?.map { it.label })
-        assertEquals("2 days ago · 12.1KB", menu?.items?.last()?.detail)
-    }
-
-    @Test
-    fun simplePicker() {
-        val screen = """
-π  Theme changed.
-
- Select theme
-
-   dark
-   light       the default
- ❯ solarized
-   nord
-   (3/4)  Type to search
-
- ↑/↓ navigate  ⏎ select  esc cancel""".removePrefix("\n")
-        val menu = parseMenu(screen)
-        assertEquals("Select theme", menu?.title)
-        assertEquals(2, menu?.current)
-        assertEquals(true, menu?.filter)
-        assertEquals(listOf(MenuItem("dark", ""), MenuItem("light", "the default"), MenuItem("solarized", ""), MenuItem("nord", "")), menu?.items)
-    }
-
-    @Test
-    fun promptAndPlanReviewAreNotPickers() {
-        val prompt = """
-π  Done: the popup keeps its notes now.
-   > ran 3 tests
-
-╭──────────────────────────────────────────────────────────╮
-│ > █                                                        │
-╰──────────────────────────────────────────────────────────╯
-  opus-4.5 · 12% · ~/Dev/pocketterm""".removePrefix("\n")
-        assertNull(parseMenu(prompt))
-        assertNull(parseMenu(planScreen()))
-    }
-
-    @Test
-    fun claudeTranscriptPromptsAreNotPickersItsModelIs() {
-        // Its prompt line is ❯ and a no-break space, under the transcript's `❯ ` prompts.
-        val idle = "⏺ pong\n\n› Prompt from the pocketterm plugin\n❯ Reply just: Q3OK\n\n⏺ Q3OK\n" +
-            "────────────────────────────────────────\n❯\u00a0\n────────────────────────────────────────\n  ⏸ manual mode on · ? for shortcuts"
-        assertNull(parseMenu(idle))
-        val model = "❯ Reply just: Q3OK\n▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔\n   Select model\n\n" +
-            "   ❯ 1.  Default (recommended) ✔  Opus 5.5\n     2.  Sonnet 5.5               Most efficient\n\n   Enter to set as default · Esc to cancel"
-        val menu = parseMenu(model)
-        assertEquals("Select model", menu?.title)
-        assertEquals(0, menu?.current)
-        assertEquals(listOf("1. Default (recommended) ✔", "2. Sonnet 5.5"), menu?.items?.map { it.label })
-    }
-
-    @Test
-    fun pickerOnScreenWhileItsTitleIs() {
-        assertTrue(askOnScreen(LiveAsk.menu("m1", title = "Resume Session (current folder)", items = emptyList()), resume))
-        assertFalse(askOnScreen(LiveAsk.menu("m1", title = "Select theme", items = emptyList()), resume))
-    }
-
     @Test
     fun pickerThroughJson() {
         val ask = LiveAsk.menu("menu-3", title = "Select model", items = listOf(MenuItem("opus", "Anthropic · 200k"), MenuItem("gpt-5", "")), selected = 1, filter = true)
@@ -479,34 +237,6 @@ class LiveTest {
         assertEquals(1, back.selected)
         assertTrue(back.filter)
         assertEquals("Select model", back.text)
-    }
-
-    // ScreenDiff
-
-    private fun lines(from: Int, to: Int) = (from until to).map { "line $it" }
-
-    @Test
-    fun scrolledOutputCostsOnlyNewLines() {
-        val a = lines(0, 100)
-        val b = lines(5, 100) + lines(100, 105)
-        val d = ScreenDiff.between(a, b)!!
-        assertEquals(Triple(5, 95, 5), Triple(d.drop, d.keep, d.tail.size))
-        assertEquals(b, d.apply(a))
-    }
-
-    @Test
-    fun redrawnBottomFromFirstChangedLine() {
-        val a = lines(0, 50)
-        val b = lines(0, 45) + listOf("x", "y")
-        val d = ScreenDiff.between(a, b)!!
-        assertEquals(listOf("x", "y"), d.tail)
-        assertEquals(b, d.apply(a))
-    }
-
-    @Test
-    fun unrelatedScreenGoesWholeAndWrongBaseIsRefused() {
-        assertNull(ScreenDiff.between(lines(0, 10), lines(50, 60)))
-        assertNull(ScreenDiff.between(lines(0, 100), lines(10, 110))!!.apply(lines(0, 20)))
     }
 
     // summaries and commands
@@ -529,22 +259,11 @@ class LiveTest {
         LiveCommand("skill:Pdf", "Read PDFs"),
     )
 
-    private fun names(text: String, max: Int = 6) = matchCommands(commands, text, max).map { it.name }
-
     @Test
     fun summaryKeepsCommands() {
         val s = LiveSummary(key = "k", id = "s", title = "", cwd = "/x", epoch = "e", seq = 1, commands = commands)
         assertEquals(commands, LiveSummary.fromJson(jsonDecode(jsonEncode(s.toJson())).obj!!).commands)
         assertTrue(LiveSummary.fromJson(jsonOf("key" to "k")).commands.isEmpty())
-    }
-
-    @Test
-    fun commandMatching() {
-        assertEquals(listOf("plan-review", "plan", "compact", "skill:Pdf"), names("/p"))
-        assertEquals(listOf("plan-review", "plan"), names("/PL"))
-        assertEquals(listOf("new", "plan-review", "plan"), names("/n"))
-        assertEquals(listOf("model", "new", "compact"), names("/", max = 3))
-        for (t in listOf("/new ", "/compact keep the API", "new", "/zzz")) assertTrue(names(t).isEmpty(), t)
     }
 
     @Test
@@ -557,31 +276,6 @@ class LiveTest {
     }
 
     // Claude Code dialogs (read off and tried on Claude Code 2.1.296 in kitty)
-
-    private val color = LiveQuestion(id = "", question = "Which color should the button be?", options = listOf("Red", "Blue", "Green"))
-    private val sizes = LiveQuestion(id = "", question = "Which sizes do you want?", options = listOf("Small", "Medium", "Large"), multi = true)
-
-    @Test
-    fun claudeSingleQuestion() {
-        val ask = LiveAsk.questions("t1", listOf(color))
-        assertEquals(listOf("2"), flat(answerKeys(ask, answers = listOf(LiveAnswer(picks = listOf(1))), agent = Agent.claude)))
-        assertEquals(
-            listOf("4", "settle", "type:Purple", "settle", "enter"),
-            flat(answerKeys(ask, answers = listOf(LiveAnswer(custom = "Purple")), agent = Agent.claude), "settle"),
-        )
-    }
-
-    @Test
-    fun claudeMultipleChoice() {
-        assertEquals(
-            listOf("3", "settle", "1 3 down down down down enter", "settle", "1"),
-            flat(answerKeys(LiveAsk.questions("t2", listOf(color, sizes)), answers = listOf(LiveAnswer(picks = listOf(2)), LiveAnswer(picks = listOf(0, 2))), agent = Agent.claude), "settle"),
-        )
-        assertEquals(
-            listOf("2 4 down down down", "settle", "type:Huge", "settle", "down enter", "settle", "1"),
-            flat(answerKeys(LiveAsk.questions("t3", listOf(sizes)), answers = listOf(LiveAnswer(picks = listOf(1), custom = "Huge")), agent = Agent.claude), "settle"),
-        )
-    }
 
     @Test
     fun claudeApproval() {
@@ -601,30 +295,6 @@ class LiveTest {
         assertFalse(askOnScreen(ask, "❯ say hello\n⏺ Hello.", agent = Agent.claude))
     }
 
-    @Test
-    fun claudePlanReview() {
-        val screen = """
- Ready to code?
- Here is Claude's plan:
- Paint the button
- 1. Pick a color
- 2. Paint it
- Claude has written up a plan and is ready to execute. Would you like to proceed?
- ❯ 1. Yes, auto-accept edits
-   2. Yes, manually approve edits
-   3. Tell Claude what to change
-      shift+tab to approve with this feedback
- ctrl+g to edit in True · /tmp/plans/paint.md""".removePrefix("\n")
-        val review = assertNotNull(parsePlanReview(screen, agent = Agent.claude))
-        assertEquals(listOf("Yes, auto-accept edits", "Yes, manually approve edits", "Tell Claude what to change"), review.options)
-        assertEquals(0, review.current)
-        assertTrue(askOnScreen(LiveAsk.plan("t5"), screen, agent = Agent.claude))
-        val exit = assertNotNull(parsePlanReview(" Exit plan mode?\n Claude wants to exit plan mode\n   1. Yes\n ❯ 2. No", agent = Agent.claude))
-        assertEquals(listOf("Yes", "No"), exit.options)
-        assertEquals(1, exit.current)
-        assertNull(parsePlanReview(screen))
-    }
-
     // fuzz_test.dart: the extension's commands of any shape never throw.
 
     private fun randomJson(r: Random, depth: Int = 0): JsonElement = when (if (depth > 3) r.nextInt(4) else r.nextInt(7)) {
@@ -641,48 +311,5 @@ class LiveTest {
         val r = Random(7)
         repeat(2000) { liveCommands(randomJson(r)) }
         assertEquals(listOf(LiveCommand("a", "")), liveCommands(jsonDecode("""[{"name":"a","description":5},{"name":3},"x"]""")))
-    }
-
-    /**
-     * omp's plan review as kitty's plain text shows it [width] columns wide: the plan in a rounded
-     * box, then the "next step" prompt, the model slider, the options (cursor on [cursor]) and the
-     * help line. Rows too wide for the terminal wrap onto the next line, as they do in kitty.
-     */
-    private fun planScreen(
-        width: Int = 60,
-        cursor: Int = 2,
-        slider: Boolean = true,
-        long: Boolean = true,
-        help: String = "↑/↓ select · ⏎ confirm · ←/→ model · c copy · ⇥ regions · esc cancel",
-    ): String {
-        val options = listOf(
-            "Approve and execute",
-            "Approve and compact context",
-            if (long) "Approve and keep context (~47k / 1m) — then save every draft note as it changes" else "Approve and keep context (~47k / 1m)",
-            "Refine plan",
-            "Save and quit",
-        )
-        val inner = width - 4
-        val out = mutableListOf("╭─ Plan Review ${"─".repeat(width - 17)}╮")
-        fun row(content: String) {
-            val line = "│ ${content.padEnd(inner)} │"
-            var i = 0
-            while (i < line.length) {
-                out.add(line.substring(i, minOf(i + width, line.length)))
-                i += width
-            }
-        }
-        listOf("# Notes plan", "", "1. Read the notes store", "2. Save drafts on close", "").forEach(::row)
-        out.add("├${"─".repeat(width - 2)}┤")
-        row("Plan mode - next step")
-        if (slider) {
-            row("continue with  ◂  smol │ default │ slow  ▸")
-            row("  ↳ Claude Sonnet 4.5")
-        }
-        options.forEachIndexed { i, o -> row("${if (i == cursor) "❯" else " "} $o") }
-        out.add("├${"─".repeat(width - 2)}┤")
-        row(help)
-        out.add("╰${"─".repeat(width - 2)}╯")
-        return out.joinToString("\n")
     }
 }

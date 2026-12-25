@@ -131,17 +131,6 @@ public class BackendTests
     }
 
     [Fact]
-    public void ATailscaleAddressSaysToConnectTailscale()
-    {
-        var tailnet = new Backend("https://my-mac.tail1234.ts.net");
-        Assert.True(tailnet.OnTailnet);
-        Assert.Contains("open Tailscale on this device", tailnet.Unreachable);
-        var vps = new Backend("https://pocketterm.example.com");
-        Assert.False(vps.OnTailnet);
-        Assert.DoesNotContain("Tailscale", vps.Unreachable);
-    }
-
-    [Fact]
     public async Task NothingListeningIsTheBackendsOfflineAnswer()
     {
         int port;

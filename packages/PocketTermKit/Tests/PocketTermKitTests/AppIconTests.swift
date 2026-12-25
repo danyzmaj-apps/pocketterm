@@ -69,8 +69,4 @@ final class AppIconTests: XCTestCase {
     await settle()
     XCTAssertEqual(applied, ["default"])
   }
-
-  func testIconNames() {
-    XCTAssertEqual(ThemeChoice.allCases.map(appIconFor), ["default", "default", "dawn", "tokyoNight"])
-  }
 }

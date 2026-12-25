@@ -69,7 +69,6 @@ class FakeRelay {
         await req.response.close();
         return;
       }
-      kids.add(sealed['kid'] as String?);
       final scripted = script[body['token']];
       final status = scripted != null && scripted.isNotEmpty ? scripted.removeAt(0) : statusFor[body['token']] ?? 200;
       if (status < 300) received.add(body);
@@ -92,8 +91,6 @@ class FakeRelay {
   /// Every request it opened, whatever it answered.
   final List<Map<String, dynamic>> attempts = [];
 
-  /// The key id of every request it opened.
-  final List<String?> kids = [];
   final Map<String, int> statusFor = {};
   final Map<String, List<int>> script = {};
   bool hang = false;

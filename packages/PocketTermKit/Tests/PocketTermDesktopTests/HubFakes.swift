@@ -60,8 +60,6 @@ final class HubFakeExt: LiveLink {
     }
   }
 
-  var pending: Int { received.count }
-
   func hello(
     window: String? = "kitty-1/7", id: String = "s1", items: [JSON] = [], commands: [JSON] = []
   ) {

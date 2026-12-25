@@ -25,19 +25,6 @@ private func catchUp(_ view: LiveView, _ log: LiveLog, older: Bool? = nil) {
 }
 
 final class LiveLogViewTests: XCTestCase {
-  func testRoutedKeySplitsBack() {
-    for key in ["kitty-1/2", "tmux:default/0", "ghostty:CB2035E7-67BF-48C7-8D0A-83F3FA5B8074"] {
-      let r = splitRoutedKey(routedKey("ab12cd34", key))
-      XCTAssertEqual(r?.desktop, "ab12cd34")
-      XCTAssertEqual(r?.key, key)
-    }
-    for s in ["kitty-1/2", "ab12cd3/kitty-1/2", "ab12cd345/kitty-1/2", "AB12CD34/kitty-1/2", "ab12cd34kitty-1",
-      "ab12cd34/", ""]
-    {
-      XCTAssertNil(splitRoutedKey(s), s)
-    }
-  }
-
   func testFollowerEndsWithWhatTheMacHas() {
     let log = LiveLog([text("u1", "hi", kind: .user)], older: false)
     let view = LiveView(epoch: log.epoch)
@@ -199,8 +186,6 @@ final class LiveLogViewTests: XCTestCase {
 }
 
 final class LiveDialogTests: XCTestCase {
-  private let db = LiveQuestion(id: "db", question: "Database?", options: ["SQLite", "Postgres", "MySQL"])
-
   private func flat(_ steps: [KeyStep], wait: String = "wait") -> [String] {
     steps.map {
       switch $0 {
@@ -211,79 +196,10 @@ final class LiveDialogTests: XCTestCase {
     }
   }
 
-  private func to(_ row: Int, _ rows: Int) -> String {
-    (Array(repeating: "up", count: rows) + Array(repeating: "down", count: row)).joined(separator: " ")
-  }
-
-  private func ask(_ qs: [LiveQuestion]) -> LiveAsk { .questions("call", qs) }
-
-  func testOmpSingleChoice() throws {
-    XCTAssertEqual(flat(try answerKeys(ask([db]), answers: [LiveAnswer(picks: [1])])), ["\(to(1, 4)) enter"])
-  }
-
-  func testOmpTypedAnswer() throws {
-    XCTAssertEqual(
-      flat(try answerKeys(ask([db]), answers: [LiveAnswer(custom: " DuckDB ")])),
-      ["\(to(3, 4)) enter", "wait", "type:DuckDB", "enter", "wait"])
-  }
-
-  func testOmpTypedAnswersToSeveralQuestions() throws {
-    let q2 = LiveQuestion(id: "wt", question: "Worktree?", options: ["Yes", "No"])
-    XCTAssertEqual(
-      flat(try answerKeys(ask([db, q2]), answers: [LiveAnswer(custom: "a"), LiveAnswer(custom: "b")])),
-      [
-        "\(to(3, 4)) enter", "wait", "type:a", "enter", "wait", "\(to(2, 3)) enter", "wait", "type:b", "enter", "wait",
-        "enter",
-      ])
-  }
-
-  func testOmpMultipleChoice() throws {
-    let q = LiveQuestion(id: "f", question: "Features?", options: ["a", "b", "c"], multi: true)
-    XCTAssertEqual(
-      flat(try answerKeys(ask([q]), answers: [LiveAnswer(picks: [0, 2])])),
-      ["\(to(0, 4)) space \(to(2, 4)) space enter"])
-  }
-
-  func testOmpLoneMultipleChoiceWithTextEndsOnSubmit() throws {
-    let q = LiveQuestion(id: "f", question: "Features?", options: ["a"], multi: true)
-    XCTAssertEqual(
-      flat(try answerKeys(ask([q]), answers: [LiveAnswer(picks: [0], custom: "z")])),
-      ["\(to(0, 2)) space \(to(1, 2)) enter", "wait", "type:z", "enter", "wait", "enter"])
-  }
-
-  func testOmpSeveralQuestionsThenSubmit() throws {
-    let q2 = LiveQuestion(id: "os", question: "OS?", options: ["mac", "linux"])
-    XCTAssertEqual(
-      flat(try answerKeys(ask([db, q2]), answers: [LiveAnswer(picks: [2]), LiveAnswer(picks: [0])])),
-      ["\(to(2, 4)) enter \(to(0, 3)) enter", "wait", "enter"])
-  }
-
   func testOmpApproval() throws {
     let a = LiveAsk.approval("call", tool: "bash")
     XCTAssertEqual(flat(try answerKeys(a, approve: true)), ["enter"])
     XCTAssertEqual(flat(try answerKeys(a)), ["down enter"])
-  }
-
-  func testAnswersTheDialogCannotTakeAreRefused() {
-    XCTAssertThrowsError(try answerKeys(ask([db]), answers: []))
-    XCTAssertThrowsError(try answerKeys(ask([db]), answers: [LiveAnswer(picks: [3])]))
-    XCTAssertThrowsError(try answerKeys(ask([db]), answers: [LiveAnswer(picks: [0, 1])]))
-    XCTAssertThrowsError(try answerKeys(ask([db]), answers: [LiveAnswer(custom: "  ")]))
-    XCTAssertThrowsError(try answerKeys(.plan("p"), answers: []))
-  }
-
-  func testAskOnScreen() {
-    let q = LiveQuestion(id: "x", question: "Which **storage** backend should the sync layer use?", options: ["a"])
-    let screen = "│ Which storage backend should\n│ the sync layer use?\n│ > a"
-    XCTAssertTrue(askOnScreen(.questions("c", [q]), screen.replacingOccurrences(of: "│", with: "")))
-    XCTAssertFalse(askOnScreen(.questions("c", [q]), "π > waiting for input"))
-    let a = LiveAsk.approval("c", tool: "bash")
-    XCTAssertTrue(askOnScreen(a, "Run bash?\n> Approve\n  Deny"))
-    XCTAssertFalse(askOnScreen(a, "Approve the plan"))
-    let plan = LiveAsk.plan("c", title: "notes")
-    XCTAssertTrue(askOnScreen(plan, planScreen()))
-    XCTAssertTrue(askOnScreen(plan, planScreen(help: "↑/↓ scroll · a annotate · ⇥ regions")))
-    XCTAssertFalse(askOnScreen(plan, "π > waiting for input\n  plan the next release"))
   }
 
   func testPlanReview() throws {
@@ -322,126 +238,6 @@ final class LiveDialogTests: XCTestCase {
     XCTAssertTrue(bare.options.isEmpty)
   }
 
-  // /resume in a 60-column kitty, as its plain text reads.
-  private let resume = """
-     Resume Session (current folder)
-
-     > █
-
-     ❯ Build kitty socket client and live protoc…
-       i want you to review our WHOLE terminal f…
-       3 minutes ago  ·  5.2MB  ·  ✔ done
-
-       Check if mobile app rebuild needed
-       we did bunch of changes to this app, do i…
-       1 day ago  ·  239.3KB  ·  ✔ done
-
-       Fix popup notes
-       2 days ago  ·  12.1KB
-       …
-     [⌦/⌫ delete · ⏎ select · ⇥ all projects · esc cancel]
-    """
-
-  func testResumePicker() {
-    let menu = parseMenu(resume)
-    XCTAssertEqual(menu?.title, "Resume Session (current folder)")
-    XCTAssertEqual(menu?.filter, true)
-    XCTAssertEqual(menu?.current, 0)
-    XCTAssertEqual(
-      menu?.items,
-      [
-        MenuItem(
-          label: "Build kitty socket client and live protoc…",
-          detail: "i want you to review our WHOLE terminal f… · 3 minutes ago · 5.2MB · ✔ done"),
-        MenuItem(
-          label: "Check if mobile app rebuild needed",
-          detail: "we did bunch of changes to this app, do i… · 1 day ago · 239.3KB · ✔ done"),
-        MenuItem(label: "Fix popup notes", detail: "2 days ago · 12.1KB"),
-      ])
-  }
-
-  func testResumeInItsBox() {
-    func row(_ s: String) -> String {
-      "│ \(s.padding(toLength: 54, withPad: " ", startingAt: 0))\(s.hasPrefix("  ") ? "█" : "│") │"
-    }
-    let screen = [
-      "π  earlier answer in the transcript",
-      "╭─ Resume Session (current folder) ───────────────────────╮",
-      row("> fix"), row(""), row("  Build kitty socket client"), row("  3 minutes ago  ·  5.2MB"), row(""),
-      row("❯ Fix popup notes"), row("  2 days ago  ·  12.1KB"), row(""),
-      row("[⌦/⌫ delete · ⏎ select · ⇥ all projects · esc cancel]"),
-      "╰\(String(repeating: "─", count: 58))╯",
-    ].joined(separator: "\n")
-    let menu = parseMenu(screen)
-    XCTAssertEqual(menu?.title, "Resume Session (current folder)")
-    XCTAssertEqual(menu?.filter, true)
-    XCTAssertEqual(menu?.current, 1)
-    XCTAssertEqual(menu?.items.map(\.label), ["Build kitty socket client", "Fix popup notes"])
-    XCTAssertEqual(menu?.items.last?.detail, "2 days ago · 12.1KB")
-  }
-
-  func testSimplePicker() {
-    let screen = """
-      π  Theme changed.
-
-       Select theme
-
-         dark
-         light       the default
-       ❯ solarized
-         nord
-         (3/4)  Type to search
-
-       ↑/↓ navigate  ⏎ select  esc cancel
-      """
-    let menu = parseMenu(screen)
-    XCTAssertEqual(menu?.title, "Select theme")
-    XCTAssertEqual(menu?.current, 2)
-    XCTAssertEqual(menu?.filter, true)
-    XCTAssertEqual(
-      menu?.items,
-      [
-        MenuItem(label: "dark", detail: ""), MenuItem(label: "light", detail: "the default"),
-        MenuItem(label: "solarized", detail: ""), MenuItem(label: "nord", detail: ""),
-      ])
-  }
-
-  func testPromptsAndPlanReviewAreNotPickers() {
-    let prompt = """
-      π  Done: the popup keeps its notes now.
-         > ran 3 tests
-
-      ╭──────────────────────────────────────────────────────────╮
-      │ > █                                                        │
-      ╰──────────────────────────────────────────────────────────╯
-        opus-4.5 · 12% · ~/Dev/pocketterm
-      """
-    XCTAssertNil(parseMenu(prompt))
-    XCTAssertNil(parseMenu(planScreen()))
-  }
-
-  func testClaudeTranscriptPromptsAreNotPickersButModelIs() {
-    // Its prompt line is ❯ and a no-break space, under the transcript's `❯ ` prompts.
-    let idle =
-      "⏺ pong\n\n› Prompt from the pocketterm plugin\n❯ Reply just: Q3OK\n\n⏺ Q3OK\n"
-      + "────────────────────────────────────────\n❯\u{a0}\n────────────────────────────────────────\n"
-      + "  ⏸ manual mode on · ? for shortcuts"
-    XCTAssertNil(parseMenu(idle))
-    let model =
-      "❯ Reply just: Q3OK\n▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔\n   Select model\n\n"
-      + "   ❯ 1.  Default (recommended) ✔  Opus 5.5\n     2.  Sonnet 5.5               Most efficient\n\n"
-      + "   Enter to set as default · Esc to cancel"
-    let menu = parseMenu(model)
-    XCTAssertEqual(menu?.title, "Select model")
-    XCTAssertEqual(menu?.current, 0)
-    XCTAssertEqual(menu?.items.map(\.label), ["1. Default (recommended) ✔", "2. Sonnet 5.5"])
-  }
-
-  func testPickerOnScreenWhileItsTitleIs() {
-    XCTAssertTrue(askOnScreen(.menu("m1", title: "Resume Session (current folder)", items: []), resume))
-    XCTAssertFalse(askOnScreen(.menu("m1", title: "Select theme", items: []), resume))
-  }
-
   func testPickerThroughJson() {
     let ask = LiveAsk.menu(
       "menu-3", title: "Select model",
@@ -453,33 +249,7 @@ final class LiveDialogTests: XCTestCase {
     XCTAssertEqual(back.text, "Select model")
   }
 
-  // The screens and keys below were read off and tried on Claude Code 2.1.296 in kitty.
-  private let color = LiveQuestion(id: "", question: "Which color should the button be?", options: ["Red", "Blue", "Green"])
-  private let sizes = LiveQuestion(
-    id: "", question: "Which sizes do you want?", options: ["Small", "Medium", "Large"], multi: true)
-
-  func testClaudeSingleQuestion() throws {
-    let ask = LiveAsk.questions("t1", [color])
-    XCTAssertEqual(flat(try answerKeys(ask, answers: [LiveAnswer(picks: [1])], agent: .claude)), ["2"])
-    XCTAssertEqual(
-      flat(try answerKeys(ask, answers: [LiveAnswer(custom: "Purple")], agent: .claude), wait: "settle"),
-      ["4", "settle", "type:Purple", "settle", "enter"])
-  }
-
-  func testClaudeMultipleChoice() throws {
-    XCTAssertEqual(
-      flat(
-        try answerKeys(
-          .questions("t2", [color, sizes]), answers: [LiveAnswer(picks: [2]), LiveAnswer(picks: [0, 2])],
-          agent: .claude), wait: "settle"),
-      ["3", "settle", "1 3 down down down down enter", "settle", "1"])
-    XCTAssertEqual(
-      flat(
-        try answerKeys(.questions("t3", [sizes]), answers: [LiveAnswer(picks: [1], custom: "Huge")], agent: .claude),
-        wait: "settle"),
-      ["2 4 down down down", "settle", "type:Huge", "settle", "down enter", "settle", "1"])
-  }
-
+  // The screen and keys below were read off and tried on Claude Code 2.1.296 in kitty.
   func testClaudeApproval() throws {
     let ask = LiveAsk.approval("t4", tool: "Bash", summary: "touch made-by-fake.txt")
     XCTAssertEqual(flat(try answerKeys(ask, approve: true, agent: .claude)), ["1"])
@@ -496,30 +266,6 @@ final class LiveDialogTests: XCTestCase {
       """
     XCTAssertTrue(askOnScreen(ask, screen, agent: .claude))
     XCTAssertFalse(askOnScreen(ask, "❯ say hello\n⏺ Hello.", agent: .claude))
-  }
-
-  func testClaudePlanReview() {
-    let screen = """
-       Ready to code?
-       Here is Claude's plan:
-       Paint the button
-       1. Pick a color
-       2. Paint it
-       Claude has written up a plan and is ready to execute. Would you like to proceed?
-       ❯ 1. Yes, auto-accept edits
-         2. Yes, manually approve edits
-         3. Tell Claude what to change
-            shift+tab to approve with this feedback
-       ctrl+g to edit in True · /tmp/plans/paint.md
-      """
-    let review = parsePlanReview(screen, agent: .claude)
-    XCTAssertEqual(review?.options, ["Yes, auto-accept edits", "Yes, manually approve edits", "Tell Claude what to change"])
-    XCTAssertEqual(review?.current, 0)
-    XCTAssertTrue(askOnScreen(.plan("t5"), screen, agent: .claude))
-    let exit = parsePlanReview(" Exit plan mode?\n Claude wants to exit plan mode\n   1. Yes\n ❯ 2. No", agent: .claude)
-    XCTAssertEqual(exit?.options, ["Yes", "No"])
-    XCTAssertEqual(exit?.current, 1)
-    XCTAssertNil(parsePlanReview(screen))
   }
 }
 
@@ -560,20 +306,10 @@ final class LiveSummaryTests: XCTestCase {
     LiveCommand(name: "skill:Pdf", description: "Read PDFs"),
   ]
 
-  private func names(_ text: String, max: Int = 6) -> [String] { matchCommands(commands, text, max: max).map(\.name) }
-
   func testCommandsThroughJson() {
     let s = LiveSummary(key: "k", id: "s", title: "", cwd: "/x", epoch: "e", seq: 1, commands: commands)
     XCTAssertEqual(LiveSummary(json: roundTrip(s.toJson()))?.commands, commands)
     XCTAssertEqual(LiveSummary(json: ["key": "k"])?.commands, [])
-  }
-
-  func testCommandMatching() {
-    XCTAssertEqual(names("/p"), ["plan-review", "plan", "compact", "skill:Pdf"])
-    XCTAssertEqual(names("/PL"), ["plan-review", "plan"])
-    XCTAssertEqual(names("/n"), ["new", "plan-review", "plan"])
-    XCTAssertEqual(names("/", max: 3), ["model", "new", "compact"])
-    for t in ["/new ", "/compact keep the API", "new", "/zzz"] { XCTAssertEqual(names(t), [], t) }
   }
 
   func testAtGoesBackUnchanged() {

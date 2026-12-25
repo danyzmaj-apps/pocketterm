@@ -261,17 +261,6 @@ public class TermThemeTests
     }
 
     [Fact]
-    public void APalettesTerminalColors()
-    {
-        var colors = PtTheme.Mocha.TermColors;
-        Assert.Equal(PtTheme.Mocha.Text, colors.Foreground);
-        Assert.Equal(PtTheme.Mocha.Win, colors.Background);
-        Assert.Equal(256, colors.Palette.Count);
-        Assert.Equal(PtTheme.Mocha.Ansi, colors.Palette.Take(16));
-        Assert.Equal(TermColors.Fallback.Palette.Skip(16), colors.Palette.Skip(16));
-    }
-
-    [Fact]
     public async Task TheIconFollowsThePickedTheme()
     {
         var prefs = new MemoryPreferenceStore();

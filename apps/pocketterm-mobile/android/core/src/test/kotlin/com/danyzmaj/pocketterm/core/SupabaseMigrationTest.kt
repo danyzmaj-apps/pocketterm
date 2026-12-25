@@ -38,7 +38,6 @@ private class SignInNative(var backend: SavedBackend?) : Native {
     override suspend fun updateActivity(key: String, state: String, since: Instant, kind: String?) = throw UnsupportedOperationException()
     override suspend fun endActivity(key: String, immediate: Boolean) = throw UnsupportedOperationException()
     override suspend fun liveActivities(): List<LiveActivityRef> = throw UnsupportedOperationException()
-    override suspend fun deviceName(): String = throw UnsupportedOperationException()
     override suspend fun setKeepAwake(on: Boolean) = throw UnsupportedOperationException()
     override suspend fun setAppIcon(icon: String) = throw UnsupportedOperationException()
 }

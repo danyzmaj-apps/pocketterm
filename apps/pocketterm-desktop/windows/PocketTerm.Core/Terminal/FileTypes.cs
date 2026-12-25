@@ -48,18 +48,6 @@ public static class FileTypes
         ("mov", "video/quicktime"),
     ];
 
-    /// <summary>The type of a file called <paramref name="name"/>; application/octet-stream when its
-    /// extension says nothing known.</summary>
-    public static string FileMime(string name)
-    {
-        var ext = FileExtension(name);
-        foreach (var (e, mime) in Mimes)
-        {
-            if (e == ext) return mime;
-        }
-        return "application/octet-stream";
-    }
-
     /// <summary>The extension files of type <paramref name="mime"/> have (<c>pdf</c>), or null.</summary>
     public static string? MimeExtension(string mime)
     {

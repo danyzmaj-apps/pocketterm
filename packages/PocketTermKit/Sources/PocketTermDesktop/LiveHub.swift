@@ -246,10 +246,6 @@ public final class LiveHub: LiveEndpoint {
     if byKey.removeValue(forKey: key) != nil { order.removeAll { $0 == key } }
   }
 
-  /// Transcript changes, per session.
-  public var ops: AsyncStream<(LiveSession, [LiveOp])> { opsOut.stream() }
-  private let opsOut = Broadcaster<(LiveSession, [LiveOp])>()
-
   /// A session came, went, or its summary changed.
   public var changes: AsyncStream<Void> { changesOut.stream() }
   private let changesOut = Broadcaster<Void>()
@@ -261,7 +257,7 @@ public final class LiveHub: LiveEndpoint {
   private var opsListeners: [(id: Int, f: (LiveSession, [LiveOp]) -> Void)] = []
   private var changeListeners: [(id: Int, f: () -> Void)] = []
 
-  /// Hears every transcript change as it happens (Dart's synchronous stream), before `ops`' listeners.
+  /// Hears every transcript change, per session, as it happens (Dart's synchronous stream).
   public func onOps(_ f: @escaping @MainActor (LiveSession, [LiveOp]) -> Void) -> HubListener {
     listenerIds += 1
     let id = listenerIds
@@ -279,7 +275,6 @@ public final class LiveHub: LiveEndpoint {
 
   private func emitOps(_ s: LiveSession, _ ops: [LiveOp]) {
     for l in opsListeners { l.f(s, ops) }
-    opsOut.send((s, ops))
   }
 
   private func changed() {

@@ -289,7 +289,6 @@ struct OrderedMap<Key: Hashable, Value> {
   private var values: [Key: Value] = [:]
 
   var count: Int { keys.count }
-  var isEmpty: Bool { keys.isEmpty }
 
   subscript(key: Key) -> Value? {
     get { values[key] }
@@ -324,9 +323,6 @@ struct OrderedMap<Key: Hashable, Value> {
       return false
     }
   }
-
-  var orderedValues: [Value] { keys.map { values[$0]! } }
-  var entries: [(key: Key, value: Value)] { keys.map { ($0, values[$0]!) } }
 }
 
 /// A push [notice] (`{title, body, session?, state?}`) from computer [desktopId], sealed with its [key]

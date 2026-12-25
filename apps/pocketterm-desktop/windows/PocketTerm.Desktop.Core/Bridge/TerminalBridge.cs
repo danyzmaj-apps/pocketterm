@@ -1,5 +1,4 @@
 using System.Diagnostics;
-using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using PocketTerm.Core;
@@ -819,7 +818,7 @@ public sealed partial class TerminalBridge
 
     private async Task SendScreenAsync(string window)
     {
-        var lines = FitLines(await _terms.LinesAsync(window, history: true).ConfigureAwait(false), MaxScreenJson);
+        var lines = FitLines(await _terms.LinesAsync(window).ConfigureAwait(false), MaxScreenJson);
         (int V, List<string> Lines)? before;
         bool full;
         int v;
@@ -837,17 +836,12 @@ public sealed partial class TerminalBridge
             Send("screen", new JsonObject { ["window"] = window, ["v"] = v, ["diff"] = diff.ToJson() });
             return;
         }
-        var payload = new JsonObject
+        Send("screen", new JsonObject
         {
             ["window"] = window,
             ["v"] = v,
             ["lines"] = new JsonArray([.. lines.Select(l => (JsonNode)l)]),
-        };
-        if (before == null && await _terms.ColorsAsync(window).ConfigureAwait(false) is { } colors)
-        {
-            payload["colors"] = JsonSerializer.SerializeToNode(colors);
-        }
-        Send("screen", payload);
+        });
     }
 
     /// <summary>The newest of <paramref name="lines"/> that take at most <paramref name="maxBytes"/> as JSON (one line

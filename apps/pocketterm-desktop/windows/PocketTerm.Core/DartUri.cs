@@ -36,8 +36,6 @@ public sealed partial class DartUri
     /// <summary>Dart's <c>host</c>: lower case, an IPv6 address without its brackets; empty when none.</summary>
     public string Host => HostOrNull ?? "";
 
-    public bool HasAuthority => HostOrNull is not null;
-
     /// <summary>The port as written, or null.</summary>
     public int? Port { get; }
 

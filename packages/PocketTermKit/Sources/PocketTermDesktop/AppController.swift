@@ -87,9 +87,6 @@ open class AppController: Session {
   /// Whose `<desktop id>` topic `bridge` is on: the server's id.
   private var bridgeUser: String?
 
-  /// The bridge running now, for the app's status (its phones, its clock check).
-  public var terminalBridge: TerminalBridge? { bridge }
-
   /// How far a phone's clock is off this computer's while it's too far for anything from it to be taken
   /// (TerminalBridge.clockOff); nil otherwise.
   open var phoneClockOff: TimeInterval? { bridge?.clockOff }
@@ -612,20 +609,6 @@ open class AppController: Session {
     try await super.eraseServer()
     prefs.remove(key)
     await signInToOwnServer()
-  }
-
-  /// Stops what a quit ends with the process: the terminal bridge, the beat that lists this computer, the
-  /// server connection. For a test that starts the app again in the same process.
-  public func shutDown() async {
-    seenTimer?.cancel()
-    seenTimer = nil
-    await seenOut?.value
-    let b = bridge
-    bridge = nil
-    bridgeUser = nil
-    await b?.stop()
-    await hosting?.stop()
-    server?.close()
   }
 
   /// The first sign-in on this computer turns on Terminal from phone (what PocketTerm is for); after that it

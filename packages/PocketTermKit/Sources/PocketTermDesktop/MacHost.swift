@@ -126,10 +126,6 @@ public final class MacHost: DesktopHost {
     RunLoop.main.perform { MainActor.assumeIsolated { NSApp.terminate(nil) } }
   }
 
-  public func deviceName() async -> String {
-    await Task.detached { Host.current().localizedName ?? "Mac" }.value
-  }
-
   public func idleSeconds() async -> Int {
     let any = CGEventType(rawValue: ~0)!
     return Int(CGEventSource.secondsSinceLastEventType(.combinedSessionState, eventType: any).rounded(.down))

@@ -36,9 +36,6 @@ fun activityStatus(busy: Boolean, ask: LiveAsk? = null): ActivityStatus = when (
 fun summaryStatus(s: LiveSummary?): ActivityStatus =
     if (s == null) ActivityStatus(ActivityState.ended) else activityStatus(busy = s.busy, ask = s.ask)
 
-/** The `state` and `kind` of a push or a channel call. */
-fun activityJson(s: ActivityStatus): JsonObject = jsonOf("state" to s.state.name).plusIfNotNull("kind", s.kind?.name)
-
 /**
  * Phone: the sessions followed on [remote]'s computer, kept current from it while the app is in
  * front, and their push tokens handed to the server. The platform side and the server know a

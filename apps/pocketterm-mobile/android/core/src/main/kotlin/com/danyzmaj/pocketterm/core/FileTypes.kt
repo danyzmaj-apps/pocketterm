@@ -1,16 +1,9 @@
 package com.danyzmaj.pocketterm.core
 
-// The types of the files a prompt takes, by their extension: the phone names a file's type from
-// its name, the computer gives a file without an extension the one its type has.
+// The types of the files a prompt takes, by their extension: the phone names a file's type from its name.
 
 /** The type of a file called [name]; application/octet-stream when its extension says nothing known. */
 fun fileMime(name: String): String = MIMES[fileExtension(name)] ?: "application/octet-stream"
-
-/** The extension files of type [mime] have (`pdf`), or null. */
-fun mimeExtension(mime: String): String? {
-    val type = mime.split(';').first().trim().lowercase()
-    return MIMES.entries.firstOrNull { it.value == type }?.key
-}
 
 /** What follows the last dot of [name], in lower case; empty when none. */
 fun fileExtension(name: String): String {
@@ -18,8 +11,7 @@ fun fileExtension(name: String): String {
     return if (dot <= 0) "" else name.substring(dot + 1).lowercase()
 }
 
-// The first extension of a type is the one the computer gives it.
-private val MIMES: Map<String, String> = linkedMapOf(
+private val MIMES: Map<String, String> = mapOf(
     "pdf" to "application/pdf",
     "txt" to "text/plain",
     "log" to "text/plain",

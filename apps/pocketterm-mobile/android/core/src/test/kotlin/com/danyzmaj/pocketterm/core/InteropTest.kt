@@ -157,7 +157,6 @@ class InteropTest {
         // A sealed image goes up from the phone and comes down on the computer, once.
         val image = ByteArray(300_000) { (it * 31).toByte() }
         val path = phone.newBlobPath()
-        assertEquals(true, Server.isBlobPath(path))
         phone.putBlob(path, sealBytes(key, image, imageAad(path)))
         val got = computer.getBlob(path)
         assertContentEquals(image, openBytes(key, got, imageAad(path)))

@@ -61,9 +61,6 @@ public sealed record PtTheme
     /// <see cref="Accent"/>.</summary>
     public bool PlatformAccent { get; init; }
 
-    /// <summary>A terminal's colors from this palette: its 16 ANSI colors, then xterm's cube and greys.</summary>
-    public TermColors TermColors => new(Text, Win, Ansi.Concat(Enumerable.Range(16, 240).Select(TermColors.Xterm)).ToList());
-
     private static uint[] Rgb(params uint[] rgb) => rgb.Select(c => 0xFF000000u | c).ToArray();
 
     /// <summary>xterm's 16 basic colors, the System theme's in light and dark alike

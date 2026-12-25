@@ -6,9 +6,6 @@ import kotlin.test.assertEquals
 class AgentTest {
     @Test
     fun `only omp runs in a profile, and the default one reads as before`() {
-        assertEquals("omp --profile=personal", Agent.omp.commandIn("personal"))
-        assertEquals("omp", Agent.omp.commandIn(""))
-        assertEquals("claude", Agent.claude.commandIn("personal"))
         assertEquals("omp · personal", Agent.omp.labelIn("personal"))
         assertEquals("omp", Agent.omp.labelIn(""))
         assertEquals("Claude", Agent.claude.labelIn("personal"))

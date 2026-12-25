@@ -13,7 +13,7 @@ views to their `@Published` properties, and re-read computed ones (preferences) 
 migrateFlutterPreferences()                         // flutter.<key> → <key>, once
 let prefs = UserDefaultsPreferenceStore()
 let host = MacHost(showWindow: { … }, hideWindow: { … }, mainWindow: { … })
-let app = AppController(prefs: prefs, device: await host.deviceName(), host: host)
+let app = AppController(prefs: prefs, device: deviceName, host: host)
 let api = LocalApi(live: app.live)
 do { try await api.start(); app.onQuit = { await api.stop() } }
 catch { /* "terminal API unavailable": the app still runs */ }
@@ -45,7 +45,7 @@ dialog; `notices` → the `link-notice` banner.
 | `mainShown` (ticks per show), `mainHidden` | `@Published` | Settings re-checks on each show; Get ready keeps polling 10 min after hide |
 | `openMain()` | async | any "bring the window up" |
 | `terminalOn`, `setTerminal(on:)` | computed / async throws | Phone tab → Terminal from phone (`settings-terminal-from-phone`) |
-| `terminalBridge` (`clockOff`), `phoneClockOff` | computed | status bar "A phone's clock is … minutes behind/ahead" |
+| `phoneClockOff` | computed | status bar "A phone's clock is … minutes behind/ahead" |
 | `phoneSignedIn: Bool?`, `checkPhone()` | computed / async | Phone tab "Your phones", Get ready step 4, attention "No phone yet" |
 | `pairingLink()` | async throws `PairingException` | Add a phone… (pairing QR, 10-min code) |
 | `resetChannelKey()` | async throws | Reset key… |
@@ -65,7 +65,6 @@ dialog; `notices` → the `link-notice` banner.
 | `terminals: Terminals`, `live: LiveHub`, `integrations`, `commands`, `tailscale`, `host` | | cards that ask them directly |
 | `notifyPhone(_:_:session:activity:)` | async → Bool | (internal use: a run finished / needs you while idle ≥ 60 s) |
 | `onQuit` | closure | set to `LocalApi.stop` |
-| `shutDown()` | async | e2e: a second app in the same process |
 
 Behaviour kept from Dart: the first sign-in turns on Terminal from phone once (`first_sign_in_done`), never a login
 item; the bridge restarts on user change and is serialised; `putDesktop` every 60 s while bridging; signing out
@@ -81,14 +80,14 @@ reclaim watcher. No UI; the app starts it at launch.
 
 ### `LiveHub` / `LiveSession` / `LiveEvent` (live_hub.dart), `PromptFiles`, Orchestrator
 
-The coding sessions the integrations report. `sessions`, `subscript(key)`, `changes`/`ops`/`events` streams,
+The coding sessions the integrations report. `sessions`, `subscript(key)`, `changes`/`events` streams,
 `projectName(_:)`, `prompt(…)`, queue edits (`editQueued`, `removeQueued`, `moveQueued`, `sendQueuedNow`,
 `pauseQueue`), `abort`, `older`. Settings reads `sessions` (via `unreportedAgentWindows`); the phone drives the rest
 through the bridge. `orchestratorInstructions`, `sessionsText`, `transcriptText` are the orchestrator's text.
 
 ### `TerminalBridge` (terminal_bridge.dart)
 
-Built by `AppController` while Terminal from phone is on; the UI only reads `app.terminalBridge?.clockOff`. It holds
+Built by `AppController` while Terminal from phone is on; the UI only reads its `clockOff`, as `app.phoneClockOff`. It holds
 the keep-awake assertion (`host.setKeepAwake(on:)`) while it runs.
 
 ### `BuiltInServer`, `HostState` (hosting/built_in_server.dart), `Tailscale`
@@ -129,7 +128,7 @@ builds) keeps them in memory. Preferences: `migrateFlutterPreferences()` copies 
 ### `MacHost: DesktopHost` (desktop_host.dart + MainFlutterWindow.swift)
 
 `showMain`/`hideMain` (activation policy `.regular` / `.accessory`: the Dock icon only while the window shows),
-`quit`, `deviceName`, `idleSeconds` (CGEventSource), `launchAtLogin`/`setLaunchAtLogin(on:)` (SMAppService, with
+`quit`, `idleSeconds` (CGEventSource), `launchAtLogin`/`setLaunchAtLogin(on:)` (SMAppService, with
 `MacHost.loginItemsHint`), `pickFolders` (NSOpenPanel), `setKeepAwake(on:)` (IOPM assertion, instead of
 `caffeinate`), `setAppIcon(_:)`. The app reports `event(_:)`, `windowClosed()`, `quitting()`.
 

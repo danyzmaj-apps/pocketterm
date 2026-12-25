@@ -569,7 +569,7 @@ class TerminalRemote(
         run(jsonOf("op" to "send", "window" to window, "text" to text))
     }
 
-    /** One of [phoneKeys], where the window's terminal can press keys. */
+    /** A key of the screen page's key row (`esc`, `ctrl+c` …), where the window's terminal can press keys. */
     suspend fun press(window: String, key: String) {
         run(jsonOf("op" to "key", "window" to window, "key" to key))
     }

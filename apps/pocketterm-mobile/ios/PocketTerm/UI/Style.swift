@@ -11,10 +11,6 @@ nonisolated extension TermColor {
     Color(.sRGB, red: Double(red) / 255, green: Double(green) / 255, blue: Double(blue) / 255, opacity: Double(alpha) / 255)
   }
 
-  var uiColor: UIColor {
-    UIColor(red: CGFloat(red) / 255, green: CGFloat(green) / 255, blue: CGFloat(blue) / 255, alpha: CGFloat(alpha) / 255)
-  }
-
   /// Dark enough that what's on it reads in dark mode's colours (its perceived brightness under half).
   var isDark: Bool { Double(red) * 0.299 + Double(green) * 0.587 + Double(blue) * 0.114 < 128 }
 }

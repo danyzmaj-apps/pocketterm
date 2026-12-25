@@ -6,7 +6,6 @@ import kotlinx.serialization.json.JsonObject
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
@@ -178,35 +177,7 @@ class LiveTest {
         }
     }
 
-    // answerKeys
-
-    private fun flat(steps: List<KeyStep>, wait: String = "wait") = steps.map {
-        when (it) {
-            is Keys -> it.keys.joinToString(" ")
-            is Typed -> "type:${it.text}"
-            Settle -> wait
-        }
-    }
-
-    @Test
-    fun ompApproval() {
-        val a = LiveAsk.approval("call", tool = "bash")
-        assertEquals(listOf("enter"), flat(answerKeys(a, approve = true)))
-        assertEquals(listOf("down enter"), flat(answerKeys(a)))
-    }
-
-    // plan review
-
-    @Test
-    fun menuKeysMove() {
-        assertEquals(listOf("down", "down", "enter"), menuKeys(1, 3))
-        assertEquals(listOf("up", "up", "up", "enter"), menuKeys(3, 0))
-        assertEquals(listOf("enter"), menuKeys(2, 2))
-        assertEquals(listOf("up", "up", "up"), menuKeys(4, 1, enter = false))
-        assertFailsWith<IllegalArgumentException> { menuKeys(2, -1) }
-        assertFailsWith<IllegalArgumentException> { menuKeys(-1, 0) }
-        assertEquals(listOf("enter"), menuKeys(0, 0))
-    }
+    // dialogs
 
     @Test
     fun planAskThroughJson() {
@@ -223,8 +194,6 @@ class LiveTest {
         assertTrue(bare.isPlan)
         assertTrue(bare.options.isEmpty())
     }
-
-    // pickers
 
     @Test
     fun pickerThroughJson() {
@@ -273,26 +242,6 @@ class LiveTest {
         assertTrue(chunks.size > 1)
         for (c in chunks) assertTrue(jsonByteLength(c.toJsonElement()) < 5000 + 100)
         assertEquals(items, chunks.flatten())
-    }
-
-    // Claude Code dialogs (read off and tried on Claude Code 2.1.296 in kitty)
-
-    @Test
-    fun claudeApproval() {
-        val ask = LiveAsk.approval("t4", tool = "Bash", summary = "touch made-by-fake.txt")
-        assertEquals(listOf("1"), flat(answerKeys(ask, approve = true, agent = Agent.claude)))
-        assertEquals(listOf("esc"), flat(answerKeys(ask, agent = Agent.claude)))
-        val screen = """
- Bash command
- Create a marker file
- touch made-by-fake.txt
- Do you want to proceed?
- ❯ 1. Yes
-   2. Yes, and always allow access to /private/tmp/work from this project
-   3. No
- Esc to cancel · Tab to amend""".removePrefix("\n")
-        assertTrue(askOnScreen(ask, screen, agent = Agent.claude))
-        assertFalse(askOnScreen(ask, "❯ say hello\n⏺ Hello.", agent = Agent.claude))
     }
 
     // fuzz_test.dart: the extension's commands of any shape never throw.

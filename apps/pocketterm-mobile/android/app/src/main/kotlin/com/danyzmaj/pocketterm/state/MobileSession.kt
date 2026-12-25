@@ -477,9 +477,6 @@ class MobileSession(
         }
     }
 
-    /** Lets screens tell observers the session's preferences changed (a draft, a look). */
-    fun changed() = notifyListeners()
-
     companion object {
         /** How long the phone may take to hand over its push token before [setPushEnabled] gives up. */
         val PUSH_TOKEN_WAIT = 15.seconds

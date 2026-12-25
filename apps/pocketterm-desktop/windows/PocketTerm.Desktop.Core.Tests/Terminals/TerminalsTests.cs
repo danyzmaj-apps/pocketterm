@@ -235,7 +235,6 @@ public sealed class TerminalsTests
             windows: true);
         var host = await terms.OpensInAsync("auto");
         Assert.Equal("wezterm", host.Id);
-        Assert.False(terms.ViaTmux(host));
         Assert.Equal("WezTerm", terms.Describe(host));
     }
 

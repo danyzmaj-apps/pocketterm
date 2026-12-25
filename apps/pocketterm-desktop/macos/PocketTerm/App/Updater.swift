@@ -23,9 +23,6 @@ final class Updater: ObservableObject {
       .sink { [weak self] in self?.canCheck = $0 }
   }
 
-  /// Whether the updater runs in this build.
-  var active: Bool { controller.updater.sessionInProgress || canCheck }
-
   func checkForUpdates() { controller.checkForUpdates(nil) }
 
   /// The menus' item: Sparkle's own action, so it greys out while a check runs.

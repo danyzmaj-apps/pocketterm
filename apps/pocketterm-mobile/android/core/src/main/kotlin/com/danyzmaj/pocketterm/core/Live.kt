@@ -583,6 +583,13 @@ fun liveCommands(json: JsonElement?): List<LiveCommand> =
         LiveCommand(name, c.obj!!["description"].str ?: "")
     } ?: emptyList()
 
+/** Dart's whitespace (String.trim, RegExp `\s`). */
+private fun isDartWhitespace(c: Char): Boolean {
+    val v = c.code
+    return v in 9..13 || v == 0x20 || v == 0x85 || v == 0xA0 || v == 0x1680 || v in 0x2000..0x200A ||
+        v == 0x2028 || v == 0x2029 || v == 0x202F || v == 0x205F || v == 0x3000 || v == 0xFEFF
+}
+
 /**
  * The [commands] the composer offers for [text] (`/` and the start of a name), at most [max]:
  * names that start with what was typed, then names that contain it, each in omp's order. None

@@ -33,17 +33,6 @@ class MemoryPreferences(initial: Map<String, Any> = emptyMap()) : PreferenceStor
 }
 
 /**
- * Secrets kept encrypted on the device (the app backs it with Keystore-wrapped storage). Item
- * names the Flutter app's native side used stay as they were, so an upgrade keeps them.
- */
-interface SecureStore {
-    suspend fun read(key: String): String?
-
-    /** Null deletes it. */
-    suspend fun write(key: String, value: String?)
-}
-
-/**
  * The preferences the Flutter app kept (shared_preferences on Android: the `FlutterSharedPreferences`
  * file, every key prefixed `flutter.`), read once into the native [PreferenceStore] under the same
  * keys without the prefix, so an upgrade keeps theme, sort, folded projects, voice language and the rest.

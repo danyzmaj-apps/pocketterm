@@ -5,7 +5,7 @@ import kotlinx.serialization.json.JsonObject
 
 /**
  * The coding agents whose sessions PocketTerm brings to the phone: what a new session from
- * the phone starts, how notifications and the phone name a session, and how its dialogs are answered.
+ * the phone starts, and how notifications and the phone name a session.
  */
 enum class Agent(
     /** How the phone and notifications name it: "Claude finished". */
@@ -17,10 +17,7 @@ enum class Agent(
     /** What a shell starts it with, which is also the program the terminal reports. */
     val command: String get() = name
 
-    /** [command] in an omp [profile] (`omp --profile=personal`), as typed; '' is the default profile, and Claude Code has none. */
-    fun commandIn(profile: String): String = if (this == omp && profile.isNotEmpty()) "$command --profile=$profile" else command
-
-    /** [label] with an omp [profile] that isn't the default: "omp · personal". */
+    /** [label] with an omp [profile] that isn't the default: "omp · personal"; Claude Code has no profiles. */
     fun labelIn(profile: String): String = if (this == omp && profile.isNotEmpty()) "$label · $profile" else label
 
     /**
@@ -51,20 +48,7 @@ enum class Agent(
     /** A prompt sent while it works steers the run (omp); Claude Code queues it until the run ends. */
     val steers: Boolean get() = this == omp
 
-    /**
-     * The session a terminal [title] this agent set names: omp sets `π > <session name>`
-     * (`>` idle; `:` or a spinner frame working, `!` asking; `π: ` with its title spinner off),
-     * the name being its folder's until the session has one. Null for a title it didn't set,
-     * and for Claude Code, whose title names nothing its sessions report.
-     */
-    fun sessionOfTitle(title: String): String? = when (this) {
-        omp -> OMP_TITLE.find(title)?.groupValues?.get(1)?.trim()
-        claude -> null
-    }
-
     companion object {
-        private val OMP_TITLE = Regex("""^π(?:: | \S )(.+)$""")
-
         /** [name] as it travels; omp for anything else (an older peer sends none). */
         fun parse(name: Any?): Agent = entries.firstOrNull { it.name == nameOf(name) } ?: omp
 
@@ -83,29 +67,6 @@ private val OMP_PROFILE = Regex("""^[a-z0-9][a-z0-9._-]{0,63}$""")
 
 /** Whether [name] is a name omp takes for a profile (`omp --profile <name>`). */
 fun isOmpProfile(name: String): Boolean = OMP_PROFILE.matches(name) && !name.endsWith(".")
-
-/**
- * The omp profile a command line [args] runs in, from its `--profile=<name>` or `--profile <name>`
- * as omp reads them: the last one before `--`, `default` being none; '' for none, and for a name
- * omp wouldn't take.
- */
-fun ompProfileOfArgs(args: String): String {
-    val words = args.split(Regex("""\s+"""))
-    var found: String? = null
-    var i = 0
-    while (i < words.size) {
-        val w = words[i]
-        if (w == "--") break
-        if (w.startsWith("--profile=")) {
-            found = w.substring("--profile=".length)
-        } else if (w == "--profile" && i + 1 < words.size) {
-            found = words[++i]
-        }
-        i++
-    }
-    val f = found
-    return if (f != null && f != "default" && isOmpProfile(f)) f else ""
-}
 
 /**
  * Where PocketTerm stands in a coding agent found on a computer, as the computer tells the

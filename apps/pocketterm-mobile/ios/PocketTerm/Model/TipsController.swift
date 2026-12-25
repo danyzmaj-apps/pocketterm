@@ -17,9 +17,6 @@ enum AppTip: String, CaseIterable, Sendable {
 
   var id: String { rawValue }
 
-  /// A step of the switch tour: while it waits on its page and isn't in view, no later tip shows there.
-  var tour: Bool { self == .switchOpen || self == .switchDone }
-
   var caption: String {
     switch self {
     case .switchOpen: "This session shows only its screen. Tap it to open."

@@ -141,11 +141,9 @@ public sealed partial class Terminals
 
     // ------------------------------------------------------------ requests
 
-    public Task<IReadOnlyList<string>> LinesAsync(string key, bool history = false) => Host(key).LinesAsync(key, history);
+    public Task<IReadOnlyList<string>> LinesAsync(string key) => Host(key).LinesAsync(key);
 
     public Task<string> PlainScreenAsync(string key) => Host(key).PlainScreenAsync(key);
-
-    public Task<Dictionary<string, object>?> ColorsAsync(string key) => Host(key).ColorsAsync(key);
 
     public Task SendAsync(string key, string text, bool enter) => Host(key).SendAsync(key, text, enter);
 
@@ -208,12 +206,8 @@ public sealed partial class Terminals
             apps[^1];
     }
 
-    /// <summary>Whether a window <paramref name="host"/> opens runs in tmux: never here, as tmux isn't one
-    /// of the hosts (WezTerm can do everything anyway).</summary>
-    public bool ViaTmux(TerminalHost host) => false;
-
     /// <summary>How the phone names where a new session opens: "WezTerm".</summary>
-    public string Describe(TerminalHost host) => ViaTmux(host) ? $"{host.Label} (in tmux)" : host.Label;
+    public string Describe(TerminalHost host) => host.Label;
 
     /// <summary>
     /// A new window in <paramref name="cwd"/> in <paramref name="host"/> running the login shell, which

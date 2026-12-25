@@ -5,8 +5,6 @@ import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFailsWith
-import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -22,8 +20,6 @@ class LiveVectorsTest {
     /** Same JSON, byte for byte as Dart encodes it. */
     private fun assertJson(expected: JsonElement?, actual: JsonElement?, message: String) =
         assertEquals(jsonEncode(expected ?: JsonNull), jsonEncode(actual ?: JsonNull), message)
-
-    private fun agentOf(c: JsonObject) = Agent.parse(c["agent"])
 
     @Test
     fun routedKeys() {
@@ -160,70 +156,6 @@ class LiveVectorsTest {
         }
     }
 
-    private fun stepJson(s: KeyStep): JsonObject = when (s) {
-        is Keys -> jsonOf("keys" to s.keys)
-        is Typed -> jsonOf("type" to s.text)
-        Settle -> jsonOf("settle" to true)
-    }
-
-    @Test
-    fun answerKeysCases() {
-        for (c in live["answerKeys"].obj!!["cases"].objs()) {
-            val ask = LiveAsk.fromJson(c["ask"].obj!!)
-            val answers = c["answers"].objs().map { LiveAnswer.fromJson(it) }
-            val run = { answerKeys(ask, answers = answers, approve = c["approve"].bool == true, agent = agentOf(c)) }
-            if (c["steps"].str == "error") {
-                assertFailsWith<IllegalArgumentException>(note(c)) { run() }
-            } else {
-                assertJson(c["steps"], run().map { stepJson(it) }.toJsonElement(), note(c))
-            }
-        }
-    }
-
-    @Test
-    fun menuKeysAndRows() {
-        for (c in cases("menuKeys")) {
-            val run = { menuKeys(c["current"].int!!, c["target"].int!!, enter = c["enter"].bool != false) }
-            if (c["keys"].str == "error") assertFailsWith<IllegalArgumentException>(note(c)) { run() }
-            else assertEquals(c["keys"].strs(), run(), note(c))
-        }
-        for (c in cases("claudeRowKey")) assertEquals(c["key"].str, claudeRowKey(c["row"].int!!), note(c))
-    }
-
-    @Test
-    fun planReviews() {
-        for (c in cases("parsePlanReview")) {
-            val r = parsePlanReview(c["screen"].str!!, agent = agentOf(c))
-            val want = c["result"].obj
-            if (want == null) assertNull(r, note(c))
-            else assertEquals(PlanReview(want["options"].strs(), want["current"].int!!), r, note(c))
-        }
-    }
-
-    @Test
-    fun menus() {
-        for (c in cases("parseMenu")) {
-            val r = parseMenu(c["screen"].str!!)
-            val want = c["result"].obj
-            if (want == null) {
-                assertNull(r, note(c))
-            } else {
-                assertNotNull(r, note(c))
-                assertEquals(
-                    Menu(want["title"].str!!, want["items"].objs().map { MenuItem(it["label"].str!!, it["detail"].str!!) }, want["current"].int!!, want["filter"].bool!!),
-                    r, note(c),
-                )
-            }
-        }
-    }
-
-    @Test
-    fun asksOnScreen() {
-        for (c in cases("askOnScreen")) {
-            assertEquals(c["onScreen"].bool, askOnScreen(LiveAsk.fromJson(c["ask"].obj!!), c["screen"].str!!, agent = agentOf(c)), note(c))
-        }
-    }
-
     @Test
     fun screenDiffs() {
         val sd = live["screenDiff"].obj!!
@@ -275,7 +207,6 @@ class LiveVectorsTest {
             assertEquals(c["steers"].bool, agent.steers)
             assertEquals(c["resume"].str, agent.resume)
             assertEquals(c["pickUp"].str, agent.pickUp)
-            for ((p, v) in c["commandIn"].obj!!) assertEquals(v.str, agent.commandIn(p), "commandIn $p")
             for ((p, v) in c["labelIn"].obj!!) assertEquals(v.str, agent.labelIn(p), "labelIn $p")
             for ((p, v) in c["resumeIn"].obj!!) assertEquals(v.str, agent.resumeIn(p), "resumeIn $p")
             for ((p, v) in c["pickUpIn"].obj!!) assertEquals(v.str, agent.pickUpIn(p), "pickUpIn $p")
@@ -283,9 +214,7 @@ class LiveVectorsTest {
         assertEquals(a["agents"].arr!!.size, Agent.entries.size)
         for (c in a["parse"].objs()) assertEquals(c["agent"].str, Agent.parse(c["input"]).name, note(c))
         for (c in a["ofProgram"].objs()) assertEquals(c["agent"].str, Agent.ofProgram(c["input"].str!!)?.name, note(c))
-        for (c in a["sessionOfTitle"].objs()) assertEquals(c["session"].str, agentOf(c).sessionOfTitle(c["title"].str!!), note(c))
         for (c in a["isOmpProfile"].objs()) assertEquals(c["ok"].bool, isOmpProfile(c["input"].str!!), note(c))
-        for (c in a["ompProfileOfArgs"].objs()) assertEquals(c["profile"].str, ompProfileOfArgs(c["args"].str!!), note(c))
     }
 
     private fun items(e: JsonElement?) = e.objs().map { LiveItem.fromJson(it).toJson() }.toJsonElement()

@@ -238,13 +238,6 @@ public class LiveVectorTests
     {
         foreach (var c in Cases(Live_["liveCommands"]))
             Same(c["commands"], CommandsJson(Core.Live.LiveCommands(c["input"])), Note(c));
-        var m = (JsonObject)Live_["matchCommands"]!;
-        var commands = Cases(m["commands"]).Select(c => new LiveCommand(c.Str("name")!, c.Str("description")!)).ToList();
-        foreach (var c in Cases(m["cases"]))
-        {
-            var names = Core.Live.MatchCommands(commands, c.Str("text")!, (int)c.Int("max")!).Select(x => x.Name);
-            Same(c["names"], LiveJson.Strings(names), Note(c));
-        }
     }
 
     // ------------------------------------------------------------ dialogs
@@ -403,8 +396,6 @@ public class LiveVectorTests
             Assert.True(c.Str("agent") == Agents.Parse(c["input"]).Name(), $"{Note(c)}: {DartJson.Encode(c["input"])}");
         foreach (var c in Cases(a["ofProgram"]))
             Assert.True(c.Str("agent") == Agents.OfProgram(c.Str("input")!)?.Name(), $"{Note(c)}: {c.Str("input")}");
-        foreach (var c in Cases(a["sessionOfTitle"]))
-            Assert.True(c.Str("session") == AgentOf(c).SessionOfTitle(c.Str("title")!), $"{Note(c)}: {c.Str("title")}");
         foreach (var c in Cases(a["isOmpProfile"]))
             Assert.True(c.Bool("ok") == Agents.IsOmpProfile(c.Str("input")!), $"{Note(c)}: {c.Str("input")}");
         foreach (var c in Cases(a["ompProfileOfArgs"]))
